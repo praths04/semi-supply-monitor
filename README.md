@@ -1,0 +1,109 @@
+# Semiconductor Supply Risk Monitor (in progress)
+
+An automated monthly report that helps a chipmaker's **supply & demand planning team** spot
+emerging chokepoints in the semiconductor supply chain early, using only real public data.
+
+## Who it's for and what they decide
+
+**Stakeholder:** the supply & demand planning team at a U.S. chipmaker.
+Each month they review external risks to make three decisions:
+
+1. **Where to source inputs:** do we need a second supplier or country for a material or tool?
+2. **When to build buffer inventory:** is supply tightening or loosening?
+3. **Which risks to escalate** to leadership.
+
+Every KPI in the report must support at least one of these decisions.
+
+## Products tracked (value chain, by HS code)
+
+| Stage | Product | HS code |
+|---|---|---|
+| Materials | Polysilicon (silicon, ≥99.99% pure) | 280461 |
+| Materials | Doped silicon wafers / chemical elements for electronics | 381800 |
+| Materials | Rare gases (neon, krypton, xenon) | 280429 |
+| Equipment | Machines for making semiconductor devices / ICs | 848620 |
+| Finished chips | Processors and controllers | 854231 |
+| Finished chips | Memory | 854232 |
+| Finished chips | Amplifiers | 854233 |
+| Finished chips | Other integrated circuits (incl. analog) | 854239 |
+
+## KPIs (MVP)
+
+| KPI | Decision it supports | Source |
+|---|---|---|
+| Import concentration by country (top-country share) | 1. Where to source | Census trade API |
+| Early-warning flags by product × country (rules below) | 3. Escalate | Census trade API |
+| Import vs. export dependence per product | 1. Where to source | Census trade API |
+| U.S. semiconductor capacity utilization | 2. Buffer inventory | Federal Reserve (G.17) |
+| Peer days of inventory (Micron, Intel, ADI, MACOM, Applied Materials, KLA) | 2. Buffer inventory | SEC filings |
+| Chokepoint risk score per product × country | 1, 3 | Derived |
+| Detection latency and data age per source | Trust in the report | Pipeline logs |
+
+## Early-warning rules
+
+Trade is seasonal (e.g. Asian imports dip around Lunar New Year), so comparisons are
+**year-over-year**, not month-over-month.
+
+- **Rule A, gradual decline:** imports of a product from a country are down year-over-year
+  for 3 consecutive months.
+- **Rule B, sudden shock:** one month falls more than X% below its trailing 12-month
+  average (X to be tuned on real data).
+
+The first run pulls data from January 2020 onward. This gives the comparisons enough
+history, and lets the rules be **backtested** against known real events (the 2021 chip
+shortage, the 2022 neon disruption) to measure how quickly they would have flagged them.
+
+## Data quality and trust
+
+- Every run saves a dated snapshot of what it pulled, so **revisions** to past months
+  can be detected by comparing snapshots.
+- **Detection latency** = time from when the source publishes new data to when the report
+  flags a change.
+- **Data age** is shown per source, so readers know how current each number is.
+
+## Extending this to in-house data
+
+This project uses only public data. Inside a chipmaker, the same pipeline would connect to
+internal systems to add: supplier on-time delivery and lead-time variance, wafers in
+production (WIP) and ready to ship, safety stock utilization, and stockout risk. These would
+join to the external signals by supplier country and product, so an external warning could
+be traced to the specific suppliers and parts it affects.
+
+## Asking the data questions safely (planned: MCP server)
+
+Pasting raw data into a chatbot can expose sensitive data. Instead, this project will expose
+a small **MCP (Model Context Protocol) server** that gives an AI assistant a few governed
+tools, not the raw tables:
+
+| Tool | What it returns |
+|---|---|
+| `get_kpi` | A KPI's value for a product and month, computed by the same metric definitions the report uses |
+| `list_alerts` | Current early-warning flags and risk scores |
+| `explain_metric` | How a metric is defined and which source it comes from |
+| `data_freshness` | When each source was last published and pulled |
+
+The assistant can answer questions like "why is memory flagged this month?" using only
+approved, pre-defined numbers, so its answers match the report and no raw rows leave the
+pipeline. Every tool call is logged.
+
+## Setup
+
+```
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env        # then put your Census API key in .env
+```
+
+## Status
+
+- [x] Spec (this README)
+- [x] Source check: confirm product codes and fields in the Census API
+- [x] Census pull: imports and exports, Jan 2020 onward, with dated snapshots
+- [x] Census cleaning step with data quality checks (reconciliation, duplicates, coverage) and unit tests
+- [ ] Federal Reserve capacity utilization
+- [ ] SEC peer inventory
+- [ ] KPIs, early-warning rules, risk score
+- [ ] Monthly report + detection latency
+- [ ] Scheduled automation (GitHub Actions: monthly run, report delivered by email or GitHub release)
+- [ ] MCP server for governed questions (`get_kpi`, `list_alerts`, `explain_metric`, `data_freshness`)
