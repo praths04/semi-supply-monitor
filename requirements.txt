@@ -3,3 +3,4 @@ pandas>=2.0
 pyarrow>=14.0
 python-dotenv>=1.0
 pytest>=8.0
+pyyaml>=6.0

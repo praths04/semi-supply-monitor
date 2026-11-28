@@ -2,12 +2,13 @@
 
 Every pipeline run checks the data before anything is written. If any check **fails**, the
 clean table is not written, so a bad pull can never reach the report. Each run's results
-are saved to `data/clean/checks_report.md` (readable) and `data/clean/checks.json` (for
-programs).
+are saved to `data/clean/<source>_checks_report.md` (readable) and
+`data/clean/<source>_checks.json` (for programs).
 
-Most checks are **universal**: the code is the same for any source, and the source's config
-file says which columns to use. A few are **specific** to how Census publishes data. When
-a new source is added, its config decides which checks apply.
+Most checks are **universal**: the code (`src/checks.py`) is the same for any source, and
+the source's config file (`sources/<source>.yaml`) says which columns and rules to use. A
+few are **specific** to how Census publishes data and live in the Census adapter
+(`src/adapters/census.py`). Each config lists the checks that run for that source.
 
 ## The checks
 
@@ -21,7 +22,35 @@ a new source is added, its config decides which checks apply.
 | `labels_match_census` | Do our row labels agree with Census's? | We label rows (country / total / region / trade bloc) from their codes; Census labels them DET (country or total) or CGP (group). The two must agree | Any row disagrees | Census only |
 | `origins_add_up` | Does the export split add up? | For every export product-month: made in the U.S. + re-exported = all origins | Any product-month doesn't add up | Census exports only |
 
-## Unit tests (`tests/test_clean_trade.py`)
+## Revision tracking (`src/compare_snapshots.py`)
+
+Every pull re-downloads the full history and is saved as a dated snapshot. Comparing an
+older snapshot with a newer one puts every record in one class:
+
+| Class | Meaning | Is it a problem? |
+|---|---|---|
+| unchanged | Same values in both pulls | No |
+| revised | Census changed a value in an already published month | No, but it is reported: a past number the report used has changed |
+| new_record | Census added a record to an already published month | No, reported like a revision |
+| new_month | Records for a month Census just published | No, this is normal |
+| removed | A record in the older pull is missing from the newer one | Warning: Census rarely deletes, so check the newer pull for data loss |
+
+Only like is compared with like: when an older pull lacks a column or split the newer one
+has (e.g. the export origin split), the extra detail is left out instead of being counted
+as revisions.
+
+The same script records **when each month first appeared** in our pulls
+(`data/revisions/<source>/first_seen.csv`). This is the basis for data freshness and detection
+latency.
+
+**First result (Nov 2026):** three pulls from Nov 22-24 compared; 106,870 of 106,870 records
+identical, as expected with no Census release in between. This also confirmed that exports
+pulled before the origin split equal the new "all origins" rows exactly.
+
+## Unit tests
+
+Universal checks: `tests/test_checks.py`. Census adapter and the full cleaning step:
+`tests/test_census_adapter.py`. Shared tiny tables: `tests/helpers.py`.
 
 The checks above run on the real data. The unit tests check the **checks themselves**: each
 one builds a tiny made-up table where the right answer is known, often broken on purpose,
@@ -38,9 +67,27 @@ and confirms the check catches it. Run them with `python -m pytest tests/`.
 | Completeness catches a missing product | A product with no data is caught |
 | Completeness catches a missing month | A gap between months is caught |
 | Missing months filled with zero and marked | Gaps get zeros, filled rows are marked, real rows are untouched |
-| Clean keeps only countries and adds the lookup | Totals, regions and blocs are removed; product names and companies are added |
+| Gaps left empty when the config says so | For sources like company filings, a missing period is not turned into zero |
+| Clean keeps only countries and adds the lookup | Totals, regions and blocs are removed; product names and companies are added; results follow the config's check order |
 | Imports with an empty origin still reconcile | The empty-origin bug (found Nov 2026) can't come back |
 | Origin check catches a broken split | A U.S.-made number that doesn't add up is caught |
+
+### Revision tests (`tests/test_compare_snapshots.py`)
+
+| Test | What it proves |
+|---|---|
+| Identical pulls are all unchanged | No false alarms |
+| Changed value is a revision with the right change | A changed number is caught, with the correct dollar change |
+| Newly published month is not a revision | New months are reported as new, not as revisions |
+| Late addition to a published month is a revision | A record that appears later in an old month is caught |
+| Disappearing record is flagged | Data loss produces a warning |
+| Pull without origin compares with pull that has it | Our own change to the pull does not create false revisions |
+
+## Restructuring check (Phase 2, Nov 2026)
+
+When the code was split into config + universal checks + adapter, the new code was run on
+the same snapshot as the old code. Result: all 303,750 clean rows identical cell by cell,
+every check with the same result, and the same revision comparison (106,870 unchanged).
 
 ## Issues these checks have caught
 

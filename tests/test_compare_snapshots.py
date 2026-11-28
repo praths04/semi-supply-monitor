@@ -7,14 +7,14 @@ and checks every record lands in the right class.
 Run:  python -m pytest tests/
 """
 
-import sys
-from pathlib import Path
-
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+from helpers import CENSUS
+from compare_snapshots import compare as compare_with_cfg, summarize
 
-from compare_snapshots import compare, summarize  # noqa: E402
+
+def compare(old, new):
+    return compare_with_cfg(old, new, CENSUS)
 
 
 def pull(rows, with_origin=True):

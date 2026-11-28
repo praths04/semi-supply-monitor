@@ -86,13 +86,44 @@ The assistant can answer questions like "why is memory flagged this month?" usin
 approved, pre-defined numbers, so its answers match the report and no raw rows leave the
 pipeline. Every tool call is logged.
 
-## Setup
+## How the pipeline is built
+
+Each data source is described by **one config file**. The pipeline code is general and
+reads the config; only what a config can't describe lives in a small **adapter**.
+
+```
+sources/census_trade.yaml     everything about the Census source: fields, key, rules, checks
+src/
+  pull.py                     pull any source and save a dated snapshot
+  clean.py                    clean any source, running the checks its config lists
+  compare_snapshots.py        revision tracking for any source
+  check_source.py             quick health check of a source's API
+  checks.py                   universal checks: duplicates, reconciliation, completeness, gap filling
+  config.py                   project settings (target company, company-to-product lookup)
+  adapters/
+    census.py                 Census-only: calling the API, row labels, origin split, transport checks
+    census_api.py             Census API client (key, retries, errors)
+tests/                        unit tests for the universal checks, the Census adapter and revision tracking
+docs/                         data notes, quality check reference, Census field list
+```
+
+**Adding a source** = write `sources/<name>.yaml` + a small `src/adapters/<name>.py`
+(how to download it, plus any checks unique to it). Pull, clean, the universal checks and
+revision tracking then work without changes.
+
+## Setup and running
 
 ```
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env        # then put your Census API key in .env
+
+python src/check_source.py census_trade       # is the API working, what's the latest month
+python src/pull.py census_trade               # download and save a dated snapshot
+python src/clean.py census_trade              # checks + clean table
+python src/compare_snapshots.py census_trade  # what changed since the previous pull
+python -m pytest tests/                       # unit tests
 ```
 
 ## Status
@@ -101,6 +132,8 @@ cp .env.example .env        # then put your Census API key in .env
 - [x] Source check: confirm product codes and fields in the Census API
 - [x] Census pull: imports and exports, Jan 2020 onward, with dated snapshots
 - [x] Census cleaning step with data quality checks (reconciliation, duplicates, coverage) and unit tests
+- [x] Revision tracking: compare snapshots, classify every record, record when each month first appeared
+- [x] Reusable structure: one config file per source, universal checks, small source adapters (results verified identical before and after)
 - [ ] Federal Reserve capacity utilization
 - [ ] SEC peer inventory
 - [ ] KPIs, early-warning rules, risk score

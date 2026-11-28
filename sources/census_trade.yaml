@@ -1,0 +1,118 @@
+# Source config: U.S. Census Bureau International Trade API
+#
+# Everything the pipeline needs to know about this source lives in this file. The general
+# code (pull, clean, checks, revision tracking) reads these settings; only what a config
+# can't describe (how to call this API, Census-only checks) is in src/adapters/census.py.
+#
+# Written by hand. It is also the answer key for testing the onboarding assistant.
+
+name: census_trade
+description: U.S. imports and exports of semiconductor products, by country and month
+adapter: census                     # src/adapters/census.py
+frequency: monthly
+
+# ---------- Where to get it ----------
+api:
+  base_url: https://api.census.gov/data/timeseries/intltrade
+  key_env: CENSUS_API_KEY           # read from .env, never stored here
+
+# First month to pull. 2020 gives year-over-year comparisons, a 12-month baseline, and
+# history to backtest the early-warning rules (2021 chip shortage, 2022 neon disruption).
+start_month: "2020-01"
+
+# Products along the semiconductor value chain (HS6 codes)
+products:
+  "280461": {stage: Materials, name: "Polysilicon (>=99.99% silicon)"}
+  "381800": {stage: Materials, name: "Doped silicon wafers / elements for electronics"}
+  "280429": {stage: Materials, name: "Rare gases (neon, krypton, xenon)"}
+  "848620": {stage: Equipment, name: "Machines for making semiconductor devices / ICs"}
+  "854231": {stage: Finished chips, name: "Processors and controllers"}
+  "854232": {stage: Finished chips, name: "Memory"}
+  "854233": {stage: Finished chips, name: "Amplifiers"}
+  "854239": {stage: Finished chips, name: "Other integrated circuits"}
+
+# Census field name -> our column name. "required" fields must exist or the pull stops;
+# "optional" fields are pulled only if the API offers them (checked every run).
+flows:
+  imports:
+    endpoint: imports/hs
+    commodity_var: I_COMMODITY
+    required:
+      CTY_CODE: country_code
+      CTY_NAME: country_name
+      I_COMMODITY: hs6
+      I_COMMODITY_SDESC: hs6_desc
+      GEN_VAL_MO: total_value_usd
+      AIR_VAL_MO: air_value_usd
+      VES_VAL_MO: vessel_value_usd
+    optional:
+      AIR_WGT_MO: air_weight_kg
+      VES_WGT_MO: vessel_weight_kg
+      GEN_CHA_MO: freight_insurance_usd
+      CAL_DUT_MO: duty_paid_usd
+      SUMMARY_LVL: summary_level    # DET = country or total, CGP = country group
+  exports:
+    endpoint: exports/hs
+    commodity_var: E_COMMODITY
+    required:
+      CTY_CODE: country_code
+      CTY_NAME: country_name
+      E_COMMODITY: hs6
+      E_COMMODITY_SDESC: hs6_desc
+      ALL_VAL_MO: total_value_usd
+      AIR_VAL_MO: air_value_usd
+      VES_VAL_MO: vessel_value_usd
+    optional:
+      AIR_WGT_MO: air_weight_kg
+      VES_WGT_MO: vessel_weight_kg
+      SUMMARY_LVL: summary_level
+      DF: origin                    # "-" = all, 1 = U.S.-made, 2 = re-export
+
+# Columns kept as text; every other column is converted to a number
+text_columns: [country_code, country_name, hs6, hs6_desc, month, summary_level, origin]
+
+# ---------- What the data looks like ----------
+key: [flow, hs6, country_code, month, origin]    # identifies one record
+date_column: month
+value_columns: [total_value_usd, air_value_usd, vessel_value_usd, air_weight_kg,
+                vessel_weight_kg, freight_insurance_usd, duty_paid_usd]
+
+# How Census marks rows that are not single countries
+row_types:
+  total_code: "-"
+  region_pattern: '^\dXXX$'
+  bloc_pattern: '^00\d\d$'
+
+# Exports are split by origin; imports are not, so they are "all"
+origin:
+  labels: {"-": all, "1": domestic, "2": foreign}
+  when_missing: all
+
+# ---------- Cleaning rules ----------
+keep_rows: {row_type: country}       # the clean table holds single countries only
+missing_periods: zero                # no row = nothing traded (proven by reconciliation)
+carry_columns: [country_name, hs6_desc, row_type, summary_level]
+
+reconcile:                           # the source publishes its own totals
+  entity_column: country_code
+  value_column: total_value_usd
+  parts: {row_type: country}
+  total: {row_type: total}
+  tolerance_usd: 0
+
+completeness:
+  series: [flow, hs6]                # every flow x product must cover every month
+  expected:
+    flow: [imports, exports]
+    hs6: products                    # = every code in "products" above
+
+# Checks to run, in order. Universal checks live in src/checks.py; the rest are
+# Census-only and live in the adapter.
+checks:
+  - labels_match_census              # adapter
+  - no_duplicate_records             # universal
+  - countries_add_up_to_total        # universal (reconcile)
+  - origins_add_up                   # adapter
+  - complete_coverage                # universal
+  - transport_split_consistent       # adapter
+  - missing_months_filled            # universal

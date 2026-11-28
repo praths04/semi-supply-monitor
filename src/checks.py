@@ -1,0 +1,132 @@
+"""
+Universal data quality checks and cleaning steps.
+
+Nothing here knows about Census, the Federal Reserve or the SEC. Every column name and
+rule comes from the source's config file (sources/<name>.yaml), so the same code checks
+any source. Checks that only make sense for one source live in that source's adapter.
+
+Each check returns a result: pass, warn or fail. A fail stops the pipeline.
+"""
+
+import pandas as pd
+
+
+def result(name: str, status: str, detail: str, **extra) -> dict:
+    """One check result. status: pass, warn or fail (fail stops the pipeline)."""
+    return {"check": name, "status": status, "detail": detail, **extra}
+
+
+def rows_where(df: pd.DataFrame, condition: dict) -> pd.Series:
+    """True for rows matching every column: value pair, e.g. {"row_type": "country"}."""
+    mask = pd.Series(True, index=df.index)
+    for column, value in condition.items():
+        mask &= df[column] == value
+    return mask
+
+
+def key_columns(df: pd.DataFrame, cfg: dict) -> list[str]:
+    """The record key from the config, limited to columns this table has."""
+    return [c for c in cfg["key"] if c in df.columns]
+
+
+# ---------- Checks ----------
+
+def check_duplicates(df: pd.DataFrame, cfg: dict) -> dict:
+    """Every record appears once on the key columns."""
+    key = key_columns(df, cfg)
+    dups = int(df.duplicated(key).sum())
+    return result("no_duplicate_records", "pass" if dups == 0 else "fail",
+                  f"{dups} duplicate records on key {key}")
+
+
+def check_reconciliation(df: pd.DataFrame, cfg: dict) -> dict:
+    """The parts (e.g. countries) must add up to the source's own total, group by group."""
+    rules = cfg["reconcile"]
+    col = rules["value_column"]
+    group = [c for c in key_columns(df, cfg) if c != rules["entity_column"]]
+    parts = df[rows_where(df, rules["parts"])].groupby(group)[col].sum()
+    totals = df[rows_where(df, rules["total"])].set_index(group)[col]
+    joined = pd.concat([parts.rename("parts"), totals.rename("official")], axis=1)
+
+    missing_total = int(joined["official"].isna().sum())
+    diff = (joined["parts"].fillna(0) - joined["official"]).abs()
+    mismatched = joined[diff > rules["tolerance_usd"]]
+    worst = mismatched.assign(diff=diff).nlargest(3, "diff").reset_index().to_dict("records")
+
+    status = "pass" if len(mismatched) == 0 and missing_total == 0 else "fail"
+    return result("countries_add_up_to_total", status,
+                  f"{len(joined) - len(mismatched)} of {len(joined)} groups reconcile; "
+                  f"{missing_total} groups have no official total row",
+                  worst_mismatches=worst)
+
+
+def check_completeness(df: pd.DataFrame, cfg: dict) -> dict:
+    """Every expected series is present, and none has gaps between the first and last period."""
+    rules = cfg["completeness"]
+    date_col = cfg["date_column"]
+    periods = sorted(df[date_col].unique())
+    expected = pd.period_range(periods[0], periods[-1], freq="M").strftime("%Y-%m").tolist()
+    gaps = sorted(set(expected) - set(periods))
+    series = df.groupby(rules["series"])[date_col].nunique()
+    short = series[series < len(expected)]
+    missing_values = {col: sorted(set(values) - set(df[col]))
+                      for col, values in rules.get("expected", {}).items()}
+    missing_values = {col: vals for col, vals in missing_values.items() if vals}
+
+    problems = []
+    if gaps:
+        problems.append(f"periods missing entirely: {gaps}")
+    if len(short):
+        problems.append(f"series missing periods: {short.to_dict()}")
+    for col, vals in missing_values.items():
+        problems.append(f"no data for {col}: {vals}")
+    detail = "; ".join(problems) or (f"all {len(series)} {' x '.join(rules['series'])} "
+                                     f"series cover {len(expected)} periods")
+    return result("complete_coverage", "fail" if problems else "pass", detail,
+                  first_period=periods[0], latest_period=periods[-1])
+
+
+# ---------- Cleaning steps ----------
+
+def fill_missing_periods(df: pd.DataFrame, cfg: dict) -> pd.DataFrame:
+    """Give every series a row for every period, if the config says gaps mean zero.
+
+    missing_periods: zero         a missing row means nothing happened (e.g. no trade)
+    missing_periods: leave_empty  a missing row means unknown (e.g. a filing not found)
+    Filled rows are marked is_filled=True so they can always be told apart.
+    """
+    if cfg["missing_periods"] != "zero":
+        return df.assign(is_filled=False)
+
+    date_col = cfg["date_column"]
+    series_key = [c for c in key_columns(df, cfg) if c != date_col]
+    all_periods = pd.period_range(df[date_col].min(), df[date_col].max(),
+                                  freq="M").strftime("%Y-%m")
+
+    series = df[series_key].drop_duplicates()
+    grid = series.merge(pd.DataFrame({date_col: all_periods}), how="cross")
+    filled = grid.merge(df, on=series_key + [date_col], how="left", indicator=True)
+    filled["is_filled"] = filled.pop("_merge") == "left_only"
+
+    value_cols = [c for c in cfg["value_columns"] if c in filled.columns]
+    filled[value_cols] = filled[value_cols].fillna(0)
+
+    # Carry descriptive text (names, labels) onto the filled rows
+    for col in cfg.get("carry_columns", []):
+        if col in filled.columns:
+            filled[col] = filled.groupby(series_key)[col].transform("first")
+    return filled
+
+
+def report_filled(df: pd.DataFrame) -> dict:
+    filled = int(df["is_filled"].sum())
+    return result("missing_months_filled", "pass",
+                  f"{filled:,} rows had no record and were filled with zero")
+
+
+# Universal checks that run on the labeled table before filtering, by config name
+CHECKS = {
+    "no_duplicate_records": check_duplicates,
+    "countries_add_up_to_total": check_reconciliation,
+    "complete_coverage": check_completeness,
+}
