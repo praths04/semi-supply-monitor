@@ -1,59 +1,18 @@
 """
 Small client for the Census International Trade API (used by the Census adapter).
 
-Handles the things that make a scheduled pipeline reliable:
-- API key from the .env file / environment (never hardcoded)
+Key handling and retries are shared (src/http_utils.py). Census-specific handling:
 - HTTP 204 = "nothing published for this request yet" (not an error)
-- retries on timeouts and temporary server errors
 - turning the API's list-of-lists JSON into a DataFrame
 """
 
-import os
-import time
-
 import pandas as pd
-import requests
-from dotenv import load_dotenv
 
-from config import PROJECT_ROOT
-
-load_dotenv(PROJECT_ROOT / ".env")
-
+from http_utils import get, get_api_key
 
 
 class NoDataYet(Exception):
     """The API answered 204: a valid request, but nothing is published for it."""
-
-
-def get_api_key(env_name: str) -> str:
-    # Strip spaces and accidental quotes around the key
-    key = os.environ.get(env_name, "").strip().strip('"').strip("'")
-    if not key or key == "paste_your_key_here":
-        raise SystemExit(
-            f"{env_name} is not set.\n"
-            "Copy .env.example to .env and paste your key into it, then re-run."
-        )
-    return key
-
-
-def _get(url: str, params: dict | None, retries: int, timeout: int) -> requests.Response:
-    for attempt in range(1, retries + 1):
-        try:
-            resp = requests.get(url, params=params, timeout=timeout)
-        except requests.RequestException as e:
-            if attempt == retries:
-                raise
-            wait = 5 * attempt
-            print(f"    network problem ({e.__class__.__name__}), retrying in {wait}s...")
-            time.sleep(wait)
-            continue
-        if resp.status_code in (429, 500, 502, 503, 504) and attempt < retries:
-            wait = 10 * attempt
-            print(f"    server returned {resp.status_code}, retrying in {wait}s...")
-            time.sleep(wait)
-            continue
-        return resp
-    raise RuntimeError("unreachable")
 
 
 def call_api(api: dict, endpoint: str, params: dict, retries: int = 3,
@@ -63,7 +22,7 @@ def call_api(api: dict, endpoint: str, params: dict, retries: int = 3,
     api is the "api" section of the source config (base_url, key_env).
     """
     url = f"{api['base_url']}/{endpoint}"
-    resp = _get(url, {**params, "key": get_api_key(api["key_env"])}, retries, timeout)
+    resp = get(url, {**params, "key": get_api_key(api["key_env"])}, retries, timeout)
 
     if resp.status_code == 204:
         raise NoDataYet(f"No data published for {endpoint} with {params}")
@@ -89,6 +48,6 @@ def call_api(api: dict, endpoint: str, params: dict, retries: int = 3,
 
 def list_variables(api: dict, endpoint: str) -> dict[str, str]:
     """All variables an endpoint offers, as {name: description} (from its variables.json)."""
-    resp = _get(f"{api['base_url']}/{endpoint}/variables.json", None, retries=3, timeout=60)
+    resp = get(f"{api['base_url']}/{endpoint}/variables.json", None, retries=3, timeout=60)
     resp.raise_for_status()
     return {name: info.get("label", "") for name, info in resp.json()["variables"].items()}

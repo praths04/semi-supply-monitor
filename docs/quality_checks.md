@@ -21,6 +21,22 @@ few are **specific** to how Census publishes data and live in the Census adapter
 | `transport_split_consistent` | Do the transport numbers make sense? | Checks total − air − vessel is never negative (the remainder is truck, rail, mail, etc.) | Air + vessel is more than the total (warns) | Census only |
 | `labels_match_census` | Do our row labels agree with Census's? | We label rows (country / total / region / trade bloc) from their codes; Census labels them DET (country or total) or CGP (group). The two must agree | Any row disagrees | Census only |
 | `origins_add_up` | Does the export split add up? | For every export product-month: made in the U.S. + re-exported = all origins | Any product-month doesn't add up | Census exports only |
+| `no_missing_values` | Are required numbers ever empty? | Counts empty values in the columns the config lists as required | Any required value is empty | Universal (config lists the columns) |
+| `values_in_range` | Are any values impossible? | Checks each value against the config's allowed range, e.g. utilization between 0% and 100% | Any value outside its range | Universal (config gives the ranges) |
+| `utilization_matches_ratio` | Do the three Fed series agree? | Utilization is defined as production ÷ capacity × 100, so it's recalculated from the other two every month | A gap of more than 0.1 percentage points | Fed only |
+
+### Which checks each source runs
+
+| Check | Census trade | Fed capacity |
+|---|---|---|
+| no_duplicate_records | ✓ | ✓ |
+| countries_add_up_to_total | ✓ | (no totals published) |
+| complete_coverage | ✓ | ✓ |
+| missing_months_filled | ✓ (gaps = zero trade) | (gaps stay empty) |
+| no_missing_values | | ✓ |
+| values_in_range | | ✓ |
+| labels_match_census, origins_add_up, transport_split_consistent | ✓ | |
+| utilization_matches_ratio | | ✓ |
 
 ## Revision tracking (`src/compare_snapshots.py`)
 
@@ -71,6 +87,20 @@ and confirms the check catches it. Run them with `python -m pytest tests/`.
 | Clean keeps only countries and adds the lookup | Totals, regions and blocs are removed; product names and companies are added; results follow the config's check order |
 | Imports with an empty origin still reconcile | The empty-origin bug (found Nov 2026) can't come back |
 | Origin check catches a broken split | A U.S.-made number that doesn't add up is caught |
+
+### Fed tests (`tests/test_fed_adapter.py`)
+
+The FRED API is replaced by a fake in these tests, so they need no network or key.
+
+| Test | What it proves |
+|---|---|
+| Consistent pull passes every check | No false alarms on good data |
+| Utilization that doesn't match production ÷ capacity fails | An inconsistent series is caught |
+| Impossible utilization fails the range check | A value above 100% is caught even when the three series agree |
+| Missing value fails and is not filled with zero | FRED's missing marker is caught, and never turned into a 0 |
+| Missing series fails completeness | A series that didn't download is caught |
+| FRED response is parsed, including the missing marker | Dates become months; "." becomes empty |
+| Gaps are never zero-filled for the Fed | No rows are invented for a monthly index |
 
 ### Revision tests (`tests/test_compare_snapshots.py`)
 

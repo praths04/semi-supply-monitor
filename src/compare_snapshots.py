@@ -71,19 +71,22 @@ def compare(old: pd.DataFrame, new: pd.DataFrame, cfg: dict) -> pd.DataFrame:
 
     merged = merged.drop(columns="_merge").assign(status=status)
     main = cfg["value_columns"][0]
-    merged["change_usd"] = merged[f"{main}_new"].fillna(0) - merged[f"{main}_old"].fillna(0)
+    merged["change"] = merged[f"{main}_new"].fillna(0) - merged[f"{main}_old"].fillna(0)
     return merged
 
 
-def summarize(result: pd.DataFrame, old_name: str, new_name: str, date_col: str = "month") -> dict:
+def summarize(result: pd.DataFrame, old_name: str, new_name: str,
+              group: list[str] | None = None, date_col: str = "month") -> dict:
+    """Counts per class, plus revisions grouped by the config's revision_group
+    (e.g. flow x month for Census, series x month for the Fed)."""
+    group = [c for c in (group or [date_col]) if c in result.columns]
     counts = result["status"].value_counts().to_dict()
     for s in ["unchanged", "revised", "new_month", "new_record", "removed"]:
         counts.setdefault(s, 0)
 
     revisions = result[result["status"].isin(["revised", "new_record"])]
-    group = [c for c in ["flow", date_col] if c in result.columns]
-    by_month = (revisions.groupby(group)["change_usd"]
-                .agg(records="count", net_change_usd="sum").reset_index()
+    by_month = (revisions.groupby(group)["change"]
+                .agg(records="count", net_change="sum").reset_index()
                 .sort_values(group))
 
     status = "warn" if counts["removed"] else "pass"
@@ -110,7 +113,8 @@ def first_seen(snapshots: list[Path], cfg: dict) -> pd.DataFrame:
     for snap in snapshots:
         manifest = json.loads((snap / "manifest.json").read_text())
         data = pd.read_parquet(snap / "data.parquet")
-        cols = [c for c in ["flow", cfg["date_column"]] if c in data.columns]
+        group = cfg.get("revision_group", [cfg["date_column"]])
+        cols = [c for c in group if c in data.columns]
         periods = data[cols].drop_duplicates()
         rows.append(periods.assign(first_seen_run=snap.name, first_seen_at=manifest["pulled_at"]))
     seen = pd.concat(rows).sort_values("first_seen_at")
@@ -139,12 +143,12 @@ def readable_report(summary: dict, source: str = "") -> str:
         lines.append(f"Newly published periods: {', '.join(summary['new_months'])}")
         lines.append("")
     if summary["revised_months"]:
-        group = [k for k in summary["revised_months"][0] if k not in ("records", "net_change_usd")]
+        group = [k for k in summary["revised_months"][0] if k not in ("records", "net_change")]
         lines += ["## Revisions by period", "",
                   "| " + " | ".join(group) + " | Records changed | Net change |",
                   "|" + "---|" * (len(group) + 2)]
         lines += ["| " + " | ".join(str(r[g]) for g in group)
-                  + f" | {r['records']:,} | {r['net_change_usd']:,.0f} |"
+                  + f" | {r['records']:,} | {r['net_change']:,.2f} |"
                   for r in summary["revised_months"]]
     else:
         lines.append("No revisions: every period the older pull had is identical in the newer pull.")
@@ -172,7 +176,8 @@ def main() -> None:
     print(f"Comparing {source}: {old_dir.name} (older) with {new_dir.name} (newer)\n")
     result = compare(pd.read_parquet(old_dir / "data.parquet"),
                      pd.read_parquet(new_dir / "data.parquet"), cfg)
-    summary = summarize(result, old_dir.name, new_dir.name, cfg["date_column"])
+    summary = summarize(result, old_dir.name, new_dir.name,
+                        cfg.get("revision_group"), cfg["date_column"])
 
     out_dir = REVISION_DIR / source
     out_dir.mkdir(parents=True, exist_ok=True)

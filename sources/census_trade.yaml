@@ -106,6 +106,9 @@ completeness:
     flow: [imports, exports]
     hs6: products                    # = every code in "products" above
 
+# How revision reports and first_seen.csv group records
+revision_group: [flow, month]
+
 # Checks to run, in order. Universal checks live in src/checks.py; the rest are
 # Census-only and live in the adapter.
 checks:

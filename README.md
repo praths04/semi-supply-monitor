@@ -93,16 +93,20 @@ reads the config; only what a config can't describe lives in a small **adapter**
 
 ```
 sources/census_trade.yaml     everything about the Census source: fields, key, rules, checks
+sources/fed_capacity.yaml     the same for the Federal Reserve source
 src/
   pull.py                     pull any source and save a dated snapshot
   clean.py                    clean any source, running the checks its config lists
   compare_snapshots.py        revision tracking for any source
   check_source.py             quick health check of a source's API
-  checks.py                   universal checks: duplicates, reconciliation, completeness, gap filling
+  checks.py                   universal checks: duplicates, reconciliation, completeness, gap filling,
+                              missing values, allowed ranges
+  http_utils.py               shared: API keys from .env, retries
   config.py                   project settings (target company, company-to-product lookup)
   adapters/
     census.py                 Census-only: calling the API, row labels, origin split, transport checks
-    census_api.py             Census API client (key, retries, errors)
+    census_api.py             Census API client
+    fed.py                    Fed (via FRED): calling the API, utilization = production / capacity check
 tests/                        unit tests for the universal checks, the Census adapter and revision tracking
 docs/                         data notes, quality check reference, Census field list
 ```
@@ -111,18 +115,32 @@ docs/                         data notes, quality check reference, Census field 
 (how to download it, plus any checks unique to it). Pull, clean, the universal checks and
 revision tracking then work without changes.
 
+**Tested with a second source (Federal Reserve).** It needed a config file and an adapter
+of about 130 lines. It also exposed four places where "general" code still assumed Census;
+each was fixed in the general code, and Census results stayed identical:
+1. API key and retry handling lived in the Census client → moved to shared `http_utils.py`
+2. Revision tracking assumed dollar values grouped by flow → grouping now comes from the config
+3. The Fed needed checks Census never did (missing values, impossible values) → added as
+   universal checks any source can switch on
+4. Real data surprise: the Fed had just re-scaled its indexes (2017=100 → 2022=100), so
+   the hand-written config was out of date. Every Fed pull now compares units with the
+   config and warns on a change, so a re-scale is never mistaken for a real change.
+5. Not yet general: completeness and gap filling assume **monthly** data. Company filings
+   (SEC) are quarterly, so this is the next thing to generalize.
+
 ## Setup and running
 
 ```
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env        # then put your Census API key in .env
+cp .env.example .env        # then put your Census and FRED API keys in .env
 
 python src/check_source.py census_trade       # is the API working, what's the latest month
 python src/pull.py census_trade               # download and save a dated snapshot
 python src/clean.py census_trade              # checks + clean table
 python src/compare_snapshots.py census_trade  # what changed since the previous pull
+python src/pull.py fed_capacity               # same commands work for every source
 python -m pytest tests/                       # unit tests
 ```
 
@@ -134,7 +152,7 @@ python -m pytest tests/                       # unit tests
 - [x] Census cleaning step with data quality checks (reconciliation, duplicates, coverage) and unit tests
 - [x] Revision tracking: compare snapshots, classify every record, record when each month first appeared
 - [x] Reusable structure: one config file per source, universal checks, small source adapters (results verified identical before and after)
-- [ ] Federal Reserve capacity utilization
+- [ ] Federal Reserve capacity utilization: config + adapter built and unit-tested; first real pull pending
 - [ ] SEC peer inventory
 - [ ] KPIs, early-warning rules, risk score
 - [ ] Monthly report + detection latency

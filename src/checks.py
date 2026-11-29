@@ -86,6 +86,33 @@ def check_completeness(df: pd.DataFrame, cfg: dict) -> dict:
                   first_period=periods[0], latest_period=periods[-1])
 
 
+def check_no_missing_values(df: pd.DataFrame, cfg: dict) -> dict:
+    """Columns listed in required_values must never be empty."""
+    columns = cfg.get("required_values", [])
+    missing = {c: int(df[c].isna().sum()) for c in columns}
+    bad = {c: n for c, n in missing.items() if n}
+    detail = (f"{sum(bad.values())} empty values in {bad}" if bad
+              else f"0 empty values in {columns}")
+    return result("no_missing_values", "fail" if bad else "pass", detail)
+
+
+def check_values_in_range(df: pd.DataFrame, cfg: dict) -> dict:
+    """Values must fall inside the ranges in the config (e.g. a percentage between 0 and 100).
+    These are impossible values, not unusual ones, so any breach fails."""
+    problems, checked = [], 0
+    for rule in cfg.get("ranges", []):
+        rows = df[rows_where(df, rule.get("where", {}))]
+        values = rows[rule["column"]].dropna()
+        checked += len(values)
+        too_low = int((values < rule["min"]).sum()) if "min" in rule else 0
+        too_high = int((values > rule["max"]).sum()) if "max" in rule else 0
+        if too_low or too_high:
+            problems.append(f"{rule.get('where', {})}: {too_low} below {rule.get('min')}, "
+                            f"{too_high} above {rule.get('max')}")
+    detail = "; ".join(problems) or f"all {checked:,} values inside their allowed ranges"
+    return result("values_in_range", "fail" if problems else "pass", detail)
+
+
 # ---------- Cleaning steps ----------
 
 def fill_missing_periods(df: pd.DataFrame, cfg: dict) -> pd.DataFrame:
@@ -129,4 +156,6 @@ CHECKS = {
     "no_duplicate_records": check_duplicates,
     "countries_add_up_to_total": check_reconciliation,
     "complete_coverage": check_completeness,
+    "no_missing_values": check_no_missing_values,
+    "values_in_range": check_values_in_range,
 }

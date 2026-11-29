@@ -49,7 +49,7 @@ def test_changed_value_is_a_revision_with_the_right_change():
     new = [r if r[1:3] != ("5830", "2026-09") else ("imports", "5830", "2026-09", 125, None) for r in OLD]
     result = compare(pull(OLD), pull(new))
     assert status_of(result, "5830", "2026-09") == "revised"
-    assert result.loc[result["status"] == "revised", "change_usd"].iloc[0] == 5
+    assert result.loc[result["status"] == "revised", "change"].iloc[0] == 5
     assert status_of(result, "5830", "2026-08") == "unchanged"
 
 

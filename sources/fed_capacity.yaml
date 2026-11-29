@@ -1,0 +1,68 @@
+# Source config: Federal Reserve G.17, Industrial Production and Capacity Utilization
+#
+# U.S. production, capacity and capacity utilization for NAICS 3344, "semiconductor and
+# other electronic component manufacturing", accessed through FRED (Federal Reserve Bank of
+# St. Louis). The Fed points users to FRED as its own download tool is being retired.
+#
+# Limitation: NAICS 3344 also includes other electronic components (e.g. circuit boards,
+# capacitors). A chips-only series (NAICS 334413) exists only yearly, too slow for a monthly
+# monitor. See docs/data_notes.md.
+#
+# Written by hand. Second source: the test of whether a new source needs only a config file
+# and a small adapter.
+
+name: fed_capacity
+description: U.S. semiconductor and electronic component production, capacity and utilization
+adapter: fed                        # src/adapters/fed.py
+frequency: monthly
+
+# ---------- Where to get it ----------
+api:
+  base_url: https://api.stlouisfed.org/fred
+  key_env: FRED_API_KEY             # read from .env, never stored here
+
+start_month: "2020-01"
+
+# FRED series ID -> our name for it. All are monthly and seasonally adjusted.
+# "units" must match what FRED reports; every pull compares them and warns on a change.
+# (The Fed moved both indexes from 2017=100 to 2022=100 in Nov 2026.)
+series:
+  CAPUTLG3344S: {metric: utilization_pct, units: "Percent"}
+  IPG3344S: {metric: production_index, units: "Index 2022=100"}
+  CAPG3344S: {metric: capacity_index, units: "Index 2022=100"}
+
+# ---------- What the data looks like ----------
+# One row per series per month (a "long" table)
+key: [series_id, month]
+date_column: month
+value_columns: [value]
+
+# ---------- Cleaning rules ----------
+keep_rows: {}                        # keep everything
+missing_periods: leave_empty         # a missing month is unknown, not zero
+
+completeness:
+  series: [series_id]                # every series must cover every month
+  expected:
+    series_id: series                # = every series listed above
+
+required_values: [value]             # FRED marks a missing value with "."; none allowed
+
+ranges:                              # values outside these are impossible, not just unusual
+  - {where: {metric: utilization_pct}, column: value, min: 0, max: 100}
+  - {where: {metric: production_index}, column: value, min: 0}
+  - {where: {metric: capacity_index}, column: value, min: 0}
+
+# Utilization is defined as production / capacity x 100. Checked every run.
+utilization_identity:
+  tolerance_pct_points: 0.1
+
+# How revision reports and first_seen.csv group records
+revision_group: [series_id, month]
+
+checks:
+  - no_duplicate_records             # universal
+  - complete_coverage                # universal
+  - no_missing_values                # universal
+  - values_in_range                  # universal
+  - utilization_matches_ratio        # adapter

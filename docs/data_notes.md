@@ -89,3 +89,33 @@ Small, lumpy products also need a minimum value threshold before an early-warnin
 - **LAST_UPDATE is unusable:** Census returns "0" for every row, so it was removed from the
   pull. Data freshness will come from our own snapshots instead: the first snapshot in
   which a month appears is when it became available to us.
+
+## Federal Reserve source (G.17 via FRED)
+
+- **Series:** capacity utilization (`CAPUTLG3344S`, %), production index (`IPG3344S`) and
+  capacity index (`CAPG3344S`), monthly and seasonally adjusted, from January 2020.
+- **Coverage limitation:** these cover NAICS 3344, "semiconductor **and other electronic
+  component** manufacturing", which also includes items such as circuit boards and
+  capacitors. A chips-only series (NAICS 334413) exists only as a yearly figure (from the
+  Bureau of Labor Statistics), too slow for a monthly monitor. Read the Fed numbers as
+  "U.S. electronic component fabs", not chip fabs alone, and only U.S. plants.
+- **Why FRED:** the Fed is retiring its own Data Download Program and points users to FRED,
+  which republishes the G.17 data.
+- **Publishes earlier than Census:** in Nov 2026, FRED already had October data while Census
+  trade data ended in September.
+- **Revisions:** the Fed revises recent months in every release and does a larger annual
+  revision, so revision tracking will be exercised more here than with Census. FRED also
+  keeps every past version of each number, which could later give exact first-publication
+  dates for measuring detection latency.
+- **Built-in consistency check:** utilization = production ÷ capacity × 100, recalculated
+  every run.
+- **First real pull (Nov 28, 2026):** 82 months per series, Jan 2020 – Oct 2026; all checks
+  passed; utilization equals production ÷ capacity × 100 exactly in all 82 months.
+- **Index re-scale found on the first pull:** FRED listed the production and capacity indexes
+  as 2017=100 in October 2026 but 2022=100 on Nov 24, 2026; the Fed re-scaled the whole
+  history (e.g. September 2026 production went from about 198.6 to 131.6). Utilization (a
+  percentage) is unaffected. The config now records 2022=100, and every pull warns if FRED's
+  units differ from the config.
+- **What the numbers show:** utilization averaged 89.7% in 2021 (peak 92.2% in July 2021,
+  during the chip shortage); yearly averages have been 78–80% since 2023. October 2026: 80.3%, with
+  capacity still growing every month.
