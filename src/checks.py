@@ -77,29 +77,56 @@ def check_reconciliation(df: pd.DataFrame, cfg: dict) -> dict:
 
 
 def check_completeness(df: pd.DataFrame, cfg: dict) -> dict:
-    """Every expected series is present, and none has gaps between the first and last period."""
+    """Every expected series is present, and none has gaps.
+
+    completeness.span (config):
+      all          (default) every series must cover every period from the earliest to the
+                   latest period in the data (Census, Fed: everything is published together)
+      each_series  only gaps inside each series' own first..last period count. For sources
+                   where items report on different dates (company filings), a series that
+                   simply hasn't reported its latest period yet is not "missing"
+    """
     rules = cfg["completeness"]
     date_col = cfg["date_column"]
+    frequency = cfg.get("frequency", "monthly")
     periods = sorted(df[date_col].unique())
-    expected = all_periods(periods[0], periods[-1], cfg.get("frequency", "monthly"))
-    gaps = sorted(set(expected) - set(periods))
-    series = df.groupby(rules["series"])[date_col].nunique()
-    short = series[series < len(expected)]
     missing_values = {col: sorted(set(values) - set(df[col]))
                       for col, values in rules.get("expected", {}).items()}
     missing_values = {col: vals for col, vals in missing_values.items() if vals}
-
     problems = []
-    if gaps:
-        problems.append(f"periods missing entirely: {gaps}")
-    if len(short):
-        problems.append(f"series missing periods: {short.to_dict()}")
+
+    if rules.get("span", "all") == "each_series":
+        gaps_by_series, latest = {}, {}
+        for name, group in df.groupby(rules["series"]):
+            have = sorted(group[date_col].unique())
+            gaps = sorted(set(all_periods(have[0], have[-1], frequency)) - set(have))
+            label = " / ".join(name) if isinstance(name, tuple) else str(name)
+            latest[label] = have[-1]
+            if gaps:
+                gaps_by_series[label] = gaps
+        if gaps_by_series:
+            problems.append(f"gaps inside series: {gaps_by_series}")
+        detail_ok = (f"no gaps inside any of the {len(latest)} {' x '.join(rules['series'])} "
+                     f"series; latest period varies by series (not filed yet is not missing)")
+        extra = {"latest_period_by_series": latest}
+    else:
+        expected = all_periods(periods[0], periods[-1], frequency)
+        gaps = sorted(set(expected) - set(periods))
+        series = df.groupby(rules["series"])[date_col].nunique()
+        short = series[series < len(expected)]
+        if gaps:
+            problems.append(f"periods missing entirely: {gaps}")
+        if len(short):
+            problems.append(f"series missing periods: {short.to_dict()}")
+        detail_ok = (f"all {len(series)} {' x '.join(rules['series'])} "
+                     f"series cover {len(expected)} periods")
+        extra = {}
+
     for col, vals in missing_values.items():
         problems.append(f"no data for {col}: {vals}")
-    detail = "; ".join(problems) or (f"all {len(series)} {' x '.join(rules['series'])} "
-                                     f"series cover {len(expected)} periods")
-    return result("complete_coverage", "fail" if problems else "pass", detail,
-                  first_period=periods[0], latest_period=periods[-1])
+    return result("complete_coverage", "fail" if problems else "pass",
+                  "; ".join(problems) or detail_ok,
+                  first_period=periods[0], latest_period=periods[-1], **extra)
 
 
 def check_no_missing_values(df: pd.DataFrame, cfg: dict) -> dict:
