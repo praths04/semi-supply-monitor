@@ -97,4 +97,5 @@ def test_pull_warns_when_fred_changes_units(monkeypatch):
     monkeypatch.setattr(fed, "series_info", fake_info)
     monkeypatch.setattr(fed, "observations", lambda cfg, sid: fred_pull().query("series_id == @sid"))
     _, details = fed.fetch(FED)
-    assert list(details["unit_changes"]) == ["IPG3344S"]
+    assert [c["item"] for c in details["changes_to_review"]] == ["IPG3344S"]
+    assert details["changes_to_review"][0]["config_path"] == ["series", "IPG3344S", "units"]

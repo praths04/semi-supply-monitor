@@ -29,6 +29,7 @@ import pandas as pd
 import checks as universal
 from adapters import hook, load_adapter
 from config import CLEAN_DIR, list_snapshots, load_source
+from reviews import print_open_reviews
 
 
 def clean(raw: pd.DataFrame, cfg: dict) -> tuple[pd.DataFrame, list[dict]]:
@@ -112,6 +113,7 @@ def main() -> None:
     out = CLEAN_DIR / f"{source}.parquet"
     clean_df.to_parquet(out, index=False)
     print(f"\nWrote {len(clean_df):,} clean rows to {out}")
+    print_open_reviews(source)
 
 
 if __name__ == "__main__":

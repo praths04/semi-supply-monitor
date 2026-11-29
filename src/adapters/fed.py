@@ -68,18 +68,23 @@ def fetch(cfg: dict) -> tuple[pd.DataFrame, dict]:
     if not frames:
         raise SystemExit("Nothing was pulled. Check the errors above.")
 
-    # The Fed occasionally re-scales an index (e.g. 2017=100 -> 2022=100), which changes every
-    # value in its history. Catch it here, so it is never mistaken for a real change.
-    unit_changes = {sid: {"config": cfg["series"][sid]["units"], "fred": meta["units"]}
-                    for sid, meta in info.items() if meta["units"] != cfg["series"][sid]["units"]}
-    for sid, change in unit_changes.items():
-        print(f"\n  WARNING: {sid} units changed: config says '{change['config']}', FRED now "
-              f"reports '{change['fred']}'. Every past value may be re-scaled. Update "
-              f"sources/fed_capacity.yaml after checking.")
+    # If FRED's units differ from the config, a person decides why (a reworded label, a
+    # re-scale to a new base year as in Nov 2026, or a change in what is measured).
+    # pull.py records each one as an open review; see src/review_changes.py.
+    changes = [
+        {"item": sid, "kind": "units",
+         "config_value": cfg["series"][sid]["units"], "source_value": meta["units"],
+         "config_path": ["series", sid, "units"], "where": {"series_id": sid},
+         "link": f"https://fred.stlouisfed.org/series/{sid}"}
+        for sid, meta in info.items() if meta["units"] != cfg["series"][sid]["units"]
+    ]
+    for c in changes:
+        print(f"\n  WARNING: {c['item']} units differ. Config: '{c['config_value']}'. "
+              f"FRED now: '{c['source_value']}'.")
 
     data = pd.concat(frames, ignore_index=True)
     details = {
-        "unit_changes": unit_changes,
+        "changes_to_review": changes,
         "start_month": cfg["start_month"],
         "series_info": info,
         "latest_period_by_series": data.groupby("series_id")["month"].max().to_dict(),

@@ -17,6 +17,7 @@ from datetime import datetime, timezone
 
 from adapters import load_adapter
 from config import load_source, snapshot_dir
+from reviews import print_open_reviews, register
 
 
 def main() -> None:
@@ -50,6 +51,12 @@ def main() -> None:
         print("Latest period:", details["latest_period_by_flow"])
     if details.get("errors"):
         print(f"{len(details['errors'])} request(s) failed; details in manifest.json")
+
+    # Changes the adapter can't judge on its own become open reviews for a person
+    added = register(cfg["name"], run_id, details.get("changes_to_review", []))
+    if added:
+        print(f"\n{len(added)} new change(s) need a person to review them.")
+    print_open_reviews(cfg["name"])
 
 
 if __name__ == "__main__":

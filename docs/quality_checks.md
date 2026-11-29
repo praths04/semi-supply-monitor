@@ -113,6 +113,22 @@ The FRED API is replaced by a fake in these tests, so they need no network or ke
 | Disappearing record is flagged | Data loss produces a warning |
 | Pull without origin compares with pull that has it | Our own change to the pull does not create false revisions |
 
+### Review tool tests (`tests/test_review_changes.py`)
+
+Each test builds two fake pulls in a temporary folder; the real project is never touched.
+
+| Test | What it proves |
+|---|---|
+| Same factor every month is described as a re-scale | The pattern hint is right, and says "you decide" |
+| No change is described as a reworded label | |
+| Uneven change is flagged for investigation | |
+| Accepting a re-scale updates only that line and closes | Exactly one config line changes; other series untouched; decision logged |
+| Investigate writes evidence and keeps the review open | CSV of every shared month, links to past versions; config untouched |
+| Skip changes nothing and keeps it open | |
+| Definition change needs a note | Can't accept "what it measures changed" without saying what |
+| Same change seen again is not added twice | Repeated pulls don't pile up duplicate reviews |
+| First ever pull has nothing to compare | Says so instead of failing |
+
 ## Restructuring check (Phase 2, Nov 2026)
 
 When the code was split into config + universal checks + adapter, the new code was run on

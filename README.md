@@ -99,6 +99,8 @@ src/
   clean.py                    clean any source, running the checks its config lists
   compare_snapshots.py        revision tracking for any source
   check_source.py             quick health check of a source's API
+  review_changes.py           a person reviews changes the pipeline can't judge on its own
+  reviews.py                  open reviews, evidence, decisions (used by pull, clean, review_changes)
   checks.py                   universal checks: duplicates, reconciliation, completeness, gap filling,
                               missing values, allowed ranges
   http_utils.py               shared: API keys from .env, retries
@@ -128,6 +130,24 @@ each was fixed in the general code, and Census results stayed identical:
 5. Not yet general: completeness and gap filling assume **monthly** data. Company filings
    (SEC) are quarterly, so this is the next thing to generalize.
 
+## Human review of changes the pipeline can't judge
+
+Some changes need a person, e.g. the Fed's units label no longer matching the config
+(this happened in Nov 2026 when the Fed re-scaled its indexes). The pipeline never decides
+these itself:
+
+1. **Flag:** the pull records an *open review*; every pull and clean shows it until resolved.
+2. **Evidence:** `review_changes.py` shows what differs and how the numbers moved in the
+   months both pulls share, described as a pattern (no change / same factor every month /
+   different amounts), as a hint, not a verdict.
+3. **Decide:** the person picks a reason. Accepting updates exactly one line of the config;
+   *Investigate* exports every shared month (CSV) plus links to the series and its past
+   versions, and keeps the review open.
+4. **Log:** every decision is appended to `docs/decision_log.md`.
+
+The onboarding assistant (planned) will use the same flow: the AI proposes, a person
+approves, and the decision is logged.
+
 ## Setup and running
 
 ```
@@ -141,6 +161,7 @@ python src/pull.py census_trade               # download and save a dated snapsh
 python src/clean.py census_trade              # checks + clean table
 python src/compare_snapshots.py census_trade  # what changed since the previous pull
 python src/pull.py fed_capacity               # same commands work for every source
+python src/review_changes.py fed_capacity     # only when a pull says a change needs review
 python -m pytest tests/                       # unit tests
 ```
 
