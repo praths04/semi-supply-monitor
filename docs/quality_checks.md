@@ -113,6 +113,23 @@ The FRED API is replaced by a fake in these tests, so they need no network or ke
 | Disappearing record is flagged | Data loss produces a warning |
 | Pull without origin compares with pull that has it | Our own change to the pull does not create false revisions |
 
+### SEC download tests (`tests/test_sec_adapter.py`)
+
+The SEC is replaced by a fake shaped like the real responses, so no network is needed.
+
+| Test | What it proves |
+|---|---|
+| Tickers resolve to SEC IDs | Each ticker maps to the right company ID |
+| Wrong company behind a ticker stops the pull | A ticker that now belongs to a different company is caught |
+| Unknown ticker stops the pull | |
+| Keeps only candidate labels, in dollars, since the start date | Per-share values, unrelated labels and old periods are dropped |
+| Both labels kept when a company switches labels | Nothing is lost when a company renames a number mid-history |
+| Period start kept for flows, empty for balances | Revenue (a 3-month flow) vs inventory (a point in time) stay distinguishable |
+| Fetch builds one table and spaces out requests | One request per company plus the ticker list |
+
+Quarterly periods are covered in `tests/test_checks.py` (completeness and gap filling with
+quarters).
+
 ### Review tool tests (`tests/test_review_changes.py`)
 
 Each test builds two fake pulls in a temporary folder; the real project is never touched.

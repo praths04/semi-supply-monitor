@@ -29,6 +29,22 @@ def key_columns(df: pd.DataFrame, cfg: dict) -> list[str]:
     return [c for c in cfg["key"] if c in df.columns]
 
 
+# ---------- Periods ----------
+
+PERIOD_FORMATS = {
+    "monthly": ("M", lambda p: p.strftime("%Y-%m")),   # 2026-10
+    "quarterly": ("Q", lambda p: str(p)),              # 2026Q3 (calendar quarter)
+}
+
+
+def all_periods(first: str, last: str, frequency: str) -> list[str]:
+    """Every period from first to last, inclusive, in the source's frequency."""
+    if frequency not in PERIOD_FORMATS:
+        raise SystemExit(f"Unknown frequency '{frequency}'. Known: {list(PERIOD_FORMATS)}")
+    freq, fmt = PERIOD_FORMATS[frequency]
+    return [fmt(p) for p in pd.period_range(first, last, freq=freq)]
+
+
 # ---------- Checks ----------
 
 def check_duplicates(df: pd.DataFrame, cfg: dict) -> dict:
@@ -65,7 +81,7 @@ def check_completeness(df: pd.DataFrame, cfg: dict) -> dict:
     rules = cfg["completeness"]
     date_col = cfg["date_column"]
     periods = sorted(df[date_col].unique())
-    expected = pd.period_range(periods[0], periods[-1], freq="M").strftime("%Y-%m").tolist()
+    expected = all_periods(periods[0], periods[-1], cfg.get("frequency", "monthly"))
     gaps = sorted(set(expected) - set(periods))
     series = df.groupby(rules["series"])[date_col].nunique()
     short = series[series < len(expected)]
@@ -127,11 +143,10 @@ def fill_missing_periods(df: pd.DataFrame, cfg: dict) -> pd.DataFrame:
 
     date_col = cfg["date_column"]
     series_key = [c for c in key_columns(df, cfg) if c != date_col]
-    all_periods = pd.period_range(df[date_col].min(), df[date_col].max(),
-                                  freq="M").strftime("%Y-%m")
+    periods = all_periods(df[date_col].min(), df[date_col].max(), cfg.get("frequency", "monthly"))
 
     series = df[series_key].drop_duplicates()
-    grid = series.merge(pd.DataFrame({date_col: all_periods}), how="cross")
+    grid = series.merge(pd.DataFrame({date_col: periods}), how="cross")
     filled = grid.merge(df, on=series_key + [date_col], how="left", indicator=True)
     filled["is_filled"] = filled.pop("_merge") == "left_only"
 

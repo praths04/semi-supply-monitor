@@ -80,3 +80,23 @@ def test_gaps_left_empty_when_config_says_so():
     filled = fill_missing_periods(prepare(raw, cfg), cfg)
     assert len(filled) == 3                      # no rows added
     assert not filled["is_filled"].any()
+
+
+def test_completeness_understands_quarters():
+    # A quarterly source (e.g. company filings) missing 2026Q2 between Q1 and Q3
+    df = pd.DataFrame({"company": "MU", "quarter": ["2026Q1", "2026Q3"], "value": [1.0, 2.0]})
+    cfg = {"frequency": "quarterly", "date_column": "quarter",
+           "completeness": {"series": ["company"], "expected": {}}}
+    check = check_completeness(df, cfg)
+    assert check["status"] == "fail"
+    assert "2026Q2" in check["detail"]
+
+
+def test_quarterly_gaps_filled_when_config_says_zero():
+    df = pd.DataFrame({"company": ["MU", "MU", "INTC"], "quarter": ["2026Q1", "2026Q2", "2026Q1"],
+                       "value": [1.0, 2.0, 3.0]})
+    cfg = {"frequency": "quarterly", "date_column": "quarter", "key": ["company", "quarter"],
+           "missing_periods": "zero", "value_columns": ["value"]}
+    filled = fill_missing_periods(df, cfg)
+    intc_q2 = filled[(filled["company"] == "INTC") & (filled["quarter"] == "2026Q2")]
+    assert len(intc_q2) == 1 and bool(intc_q2["is_filled"].iloc[0])

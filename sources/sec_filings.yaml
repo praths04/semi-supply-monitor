@@ -1,0 +1,37 @@
+# Source config: SEC EDGAR company filings (XBRL "company facts")
+#
+# Inventory, revenue and cost of goods sold for Micron and the companies around it.
+#
+# Only the ACCESS settings below are written by hand: where to download from, and which
+# companies and labels to keep. The DATA RULES (which label means which metric, the record
+# key, how quarters are built, which checks run) are left for the onboarding assistant to
+# propose and a person to approve. See docs/decision_log.md once that's done.
+
+name: sec_filings
+description: Quarterly inventory, revenue and cost of goods sold from company filings
+adapter: sec                        # src/adapters/sec.py
+frequency: quarterly
+
+# ---------- Where to get it ----------
+api:
+  tickers_url: https://www.sec.gov/files/company_tickers.json
+  facts_url: https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json
+  user_agent_env: SEC_USER_AGENT    # "Name email" in .env; the SEC requires it
+  pause_seconds: 0.5                # between requests; the SEC allows at most 10 per second
+
+start_date: "2020-01-01"            # keep periods ending on or after this date
+
+# Companies by stock ticker. The SEC's ID (CIK) is looked up from the ticker every run, and
+# the company name the SEC returns must contain "name", or the pull stops.
+companies:
+  MU: {name: Micron, role: target}
+  INTC: {name: Intel, role: complementary chipmaker}
+  ADI: {name: Analog Devices, role: complementary chipmaker}
+  MTSI: {name: MACOM, role: complementary chipmaker}
+  AMAT: {name: Applied Materials, role: equipment supplier}
+  KLAC: {name: KLA, role: equipment supplier}
+
+# Which labels to download: any US-GAAP label containing one of these words, in US dollars.
+# Deliberately broad. Companies use different labels for the same number, and some switch
+# labels over time (found Nov 2026: ADI, Applied Materials), so choosing happens later.
+candidate_tags: [Inventor, Revenue, CostOf]

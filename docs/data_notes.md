@@ -119,3 +119,26 @@ Small, lumpy products also need a minimum value threshold before an early-warnin
 - **What the numbers show:** utilization averaged 89.7% in 2021 (peak 92.2% in July 2021,
   during the chip shortage); yearly averages have been 78–80% since 2023. October 2026: 80.3%, with
   capacity still growing every month.
+
+## SEC company filings (EDGAR company facts)
+
+- **Companies:** Micron (target), Intel, Analog Devices, MACOM (complementary chipmakers),
+  Applied Materials, KLA (equipment suppliers). SEC IDs are looked up from tickers every
+  run and the SEC's company name is checked against the config.
+- **Access:** no key; every request must carry a name and email (SEC_USER_AGENT in .env).
+- **Inventory** uses the same label (InventoryNet) for all six companies.
+- **Revenue and cost of goods sold use different labels across companies, and two
+  companies switched labels partway through the history:** Applied Materials used
+  "Revenues" until early 2021; ADI used "CostOfRevenue" until 2021; MACOM uses "Revenues";
+  KLA uses "CostOfRevenue". So the label rule must work per quarter, with an ordered list of
+  acceptable labels, recording which one was used.
+- **Write-downs:** only Micron reports inventory write-downs as a separate number.
+- **Repeats:** a filing repeats earlier periods for comparison: 190 of 314 inventory rows
+  (Nov 2026) are repeats of a quarter-end already reported.
+- **Corrections:** one found: Micron's inventory at 2020-09-03 was first filed as $5.607B
+  and later as $5.373B (from the April 2021 filing on). Cause not verified.
+- **Period lengths are mixed:** revenue and cost come as 3-, 6-, 9- and 12-month figures;
+  there is no separate fourth-quarter filing, so Q4 = annual minus the first nine months
+  (to be marked as calculated).
+- **Not filed yet ≠ missing:** e.g. Applied Materials' fiscal year ended in October 2026,
+  but its annual report usually comes in December.

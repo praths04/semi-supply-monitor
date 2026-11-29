@@ -27,10 +27,16 @@ def get_api_key(env_name: str) -> str:
     return key
 
 
-def get(url: str, params: dict | None, retries: int, timeout: int) -> requests.Response:
+def get_setting(env_name: str) -> str:
+    """A required non-secret setting from .env (e.g. the SEC's name + email identification)."""
+    return get_api_key(env_name)
+
+
+def get(url: str, params: dict | None, retries: int, timeout: int,
+        headers: dict | None = None) -> requests.Response:
     for attempt in range(1, retries + 1):
         try:
-            resp = requests.get(url, params=params, timeout=timeout)
+            resp = requests.get(url, params=params, timeout=timeout, headers=headers)
         except requests.RequestException as e:
             if attempt == retries:
                 raise

@@ -94,6 +94,8 @@ reads the config; only what a config can't describe lives in a small **adapter**
 ```
 sources/census_trade.yaml     everything about the Census source: fields, key, rules, checks
 sources/fed_capacity.yaml     the same for the Federal Reserve source
+sources/sec_filings.yaml      SEC company filings: access settings only (data rules to come
+                              from the onboarding assistant)
 src/
   pull.py                     pull any source and save a dated snapshot
   clean.py                    clean any source, running the checks its config lists
@@ -109,6 +111,7 @@ src/
     census.py                 Census-only: calling the API, row labels, origin split, transport checks
     census_api.py             Census API client
     fed.py                    Fed (via FRED): calling the API, utilization = production / capacity check
+    sec.py                    SEC EDGAR: ticker lookup with name check, downloading company facts
 tests/                        unit tests for the universal checks, the Census adapter and revision tracking
 docs/                         data notes, quality check reference, Census field list
 ```
@@ -127,8 +130,8 @@ each was fixed in the general code, and Census results stayed identical:
 4. Real data surprise: the Fed had just re-scaled its indexes (2017=100 → 2022=100), so
    the hand-written config was out of date. Every Fed pull now compares units with the
    config and warns on a change, so a re-scale is never mistaken for a real change.
-5. Not yet general: completeness and gap filling assume **monthly** data. Company filings
-   (SEC) are quarterly, so this is the next thing to generalize.
+5. Completeness and gap filling assumed **monthly** data → they now follow each config's
+   `frequency` (monthly or quarterly), for SEC filings.
 
 ## Human review of changes the pipeline can't judge
 
@@ -154,7 +157,7 @@ approves, and the decision is logged.
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env        # then put your Census and FRED API keys in .env
+cp .env.example .env        # then add your Census and FRED keys, and your name + email for the SEC
 
 python src/check_source.py census_trade       # is the API working, what's the latest month
 python src/pull.py census_trade               # download and save a dated snapshot
@@ -173,8 +176,10 @@ python -m pytest tests/                       # unit tests
 - [x] Census cleaning step with data quality checks (reconciliation, duplicates, coverage) and unit tests
 - [x] Revision tracking: compare snapshots, classify every record, record when each month first appeared
 - [x] Reusable structure: one config file per source, universal checks, small source adapters (results verified identical before and after)
-- [ ] Federal Reserve capacity utilization: config + adapter built and unit-tested; first real pull pending
-- [ ] SEC peer inventory
+- [x] Federal Reserve capacity utilization: second source, added with a config file + adapter; all checks pass on real data
+- [x] Human review of changes the pipeline can't judge (open reviews, evidence, decision log)
+- [ ] SEC company filings: download step built and tested on real filings; data rules to be proposed by the onboarding assistant
+- [ ] Onboarding assistant: profile a source (metadata only) → AI proposes config → person approves → decision log
 - [ ] KPIs, early-warning rules, risk score
 - [ ] Monthly report + detection latency
 - [ ] Scheduled automation (GitHub Actions: monthly run, report delivered by email or GitHub release)

@@ -84,6 +84,9 @@ def main() -> None:
         raise SystemExit("Usage: python src/clean.py <source> [snapshot_dir]")
     cfg = load_source(sys.argv[1])
     source = cfg["name"]
+    if "checks" not in cfg:
+        raise SystemExit(f"{source} has no data rules yet (key, checks, cleaning rules), so it "
+                         f"can't be cleaned. Its pull still works.")
     if len(sys.argv) == 3:
         snapshot = Path(sys.argv[2])
     else:
