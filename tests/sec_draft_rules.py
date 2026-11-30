@@ -30,9 +30,10 @@ DRAFT_RULES = {
     "required_values": ["value"],
     "ranges": [{"column": "value", "min": 0}],
     "label_agreement_tolerance_pct": 0.5,
+    "cross_label_min_overlap": 2,
     "revision_group": ["ticker", "metric", "calendar_quarter"],
     "checks": ["no_duplicate_records", "complete_coverage", "no_missing_values",
-               "values_in_range", "labels_agree", "no_new_labels",
+               "values_in_range", "labels_agree", "q4_across_labels", "no_new_labels",
                "quarters_add_up_to_year_to_date"],
 }
 

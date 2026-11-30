@@ -178,7 +178,7 @@ python -m pytest tests/                       # unit tests
 - [x] Reusable structure: one config file per source, universal checks, small source adapters (results verified identical before and after)
 - [x] Federal Reserve capacity utilization: second source, added with a config file + adapter; all checks pass on real data
 - [x] Human review of changes the pipeline can't judge (open reviews, evidence, decision log)
-- [ ] SEC company filings: download step built and tested on real filings; data rules to be proposed by the onboarding assistant
+- [ ] SEC company filings: download and quarters step built and tested on real filings (all checks pass with draft rules); the real data rules to be proposed by the onboarding assistant
 - [ ] Onboarding assistant: profile a source (metadata only) → AI proposes config → person approves → decision log
 - [ ] KPIs, early-warning rules, risk score
 - [ ] Monthly report + detection latency

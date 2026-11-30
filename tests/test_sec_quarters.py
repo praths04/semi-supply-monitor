@@ -86,9 +86,18 @@ def test_correction_uses_latest_value_and_is_flagged():
 
 
 def test_inventory_is_paired_with_its_quarters_revenue():
-    # Inventory at Nov 30 is the end of fiscal Q1 (Sep-Nov), so same calendar quarter
+    # Inventory at Nov 30 is the end of fiscal Q1 (Sep-Nov): same date, same calendar quarter
     df = sec.prepare(facts(), CFG)
-    assert get(df, "inventory", "2025Q4")["period_end"] == get(df, "revenue", "2025Q4")["period_end"]
+    inv = get(df, "inventory", "2025Q4")
+    assert inv["period_end"] == get(df, "revenue", "2025Q4")["period_end"]
+    assert inv["quarter_assigned_by"] == "same_end_date_as_revenue_or_cost"
+
+
+def test_inventory_without_a_matching_period_falls_back_to_45_days():
+    # Inventory at Feb 15 2026 with no revenue period ending that day: Feb 15 - 45 days = Jan 1
+    lone = row("InventoryNet", "2026-02-15", 9.0, "2026-04-05")
+    inv = get(sec.prepare(facts(extra=[lone]), CFG), "inventory", "2026Q1")
+    assert inv["quarter_assigned_by"] == "45_days_before_date"
 
 
 def test_first_label_wins_and_agreeing_labels_pass():
@@ -134,3 +143,52 @@ def test_company_still_reporting_is_not_missing():
     raw = pd.concat([facts(), pd.DataFrame(later)], ignore_index=True)
     _, results = clean(raw, CFG)
     assert check(results, "complete_coverage")["status"] == "pass"
+
+
+# ---------- Q4 across two labels (like ADI, fiscal 2020) ----------
+OLD, NEW = "CostOfRevenue", "CostOfGoodsAndServicesSold"
+
+
+def adi_like(overlaps):
+    """Q1-Q3 and 9 months under the old label, full year under the new one (a label switch),
+    plus `overlaps`: (old value, new value) pairs for quarters reported under both labels."""
+    rows = [
+        row(OLD, "2025-11-30", 4.5, "2026-01-05", "2025-09-01"),
+        row(OLD, "2026-02-28", 4.7, "2026-04-05", "2025-12-01"),
+        row(OLD, "2026-05-31", 4.8, "2026-07-05", "2026-03-01"),
+        row(OLD, "2026-05-31", 14.0, "2026-07-05", "2025-09-01"),      # 9 months, old label
+        row(NEW, "2026-08-31", 19.0, "2026-10-09", "2025-09-01"),      # full year, new label
+    ]
+    starts = ["2024-09-01", "2024-12-01", "2025-03-01"]
+    ends = ["2024-11-30", "2025-02-28", "2025-05-31"]
+    for (old_v, new_v), s, e in zip(overlaps, starts, ends):
+        rows += [row(OLD, e, old_v, "2025-07-05", s), row(NEW, e, new_v, "2026-07-05", s)]
+    return pd.DataFrame(rows)
+
+
+def q4_check(df):
+    return sec.check_q4_across_labels(df, CFG)
+
+
+def test_q4_across_agreeing_labels_is_calculated_and_traceable():
+    df = sec.prepare(adi_like([(4.0, 4.0), (4.1, 4.1), (4.2, 4.2)]), CFG)   # 3 agreeing overlaps
+    q4 = get(df, "cogs", "2026Q3")
+    assert q4["value"] == 19.0 - 14.0 and bool(q4["is_calculated"])
+    assert OLD in q4["calculated_from"] and NEW in q4["calculated_from"]
+    assert q4_check(df)["status"] == "pass"
+
+
+def test_q4_across_labels_without_enough_evidence_needs_a_person():
+    df = sec.prepare(adi_like([(4.0, 4.0)]), CFG)                          # only 1 overlap
+    assert df[(df["metric"] == "cogs") & (df["calendar_quarter"] == "2026Q3")].empty
+    result = q4_check(df)
+    assert result["status"] == "warn"
+    assert result["notes"][0]["outcome"] == "no_evidence"
+
+
+def test_q4_across_disagreeing_labels_is_left_empty_and_fails():
+    df = sec.prepare(adi_like([(4.0, 4.0), (4.1, 4.6)]), CFG)              # 2nd overlap 12% apart
+    assert df[(df["metric"] == "cogs") & (df["calendar_quarter"] == "2026Q3")].empty
+    result = q4_check(df)
+    assert result["status"] == "fail"
+    assert result["notes"][0]["outcome"] == "disagree"

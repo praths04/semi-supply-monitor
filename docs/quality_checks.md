@@ -127,6 +127,32 @@ The SEC is replaced by a fake shaped like the real responses, so no network is n
 | Period start kept for flows, empty for balances | Revenue (a 3-month flow) vs inventory (a point in time) stay distinguishable |
 | Fetch builds one table and spaces out requests | One request per company plus the ticker list |
 
+### SEC quarters tests (`tests/test_sec_quarters.py`)
+
+A made-up company with a September–August fiscal year (like Micron's), where every right
+answer is known. Rules come from a test-only draft (`tests/sec_draft_rules.py`), not the
+approved config.
+
+| Test | What it proves |
+|---|---|
+| Fiscal quarters land in calendar quarters by their middle | Sep–Nov → Q4, Dec–Feb → Q1, and so on |
+| Q4 is full year minus 9 months, marked calculated | No separate Q4 filing is needed |
+| Repeated figure keeps the latest value and the first-filed date | Repeats in later filings don't create duplicates |
+| Correction uses the latest value and is flagged | Like Micron's Sep 2020 inventory |
+| Inventory is paired with its quarter's revenue | Matched by the same end date |
+| Inventory without a matching period falls back to 45 days | |
+| First label wins; agreeing labels pass / disagreeing labels fail | The label order and the 0.5% agreement rule |
+| New label is a warning; ignored labels are not | |
+| Quarters must add up to the 9-month figure | Catches a wrong quarter being picked |
+| Full clean runs every check | |
+| A company still reporting is not "missing" | Not filed yet ≠ a gap |
+| Q4 across two labels: calculated when they agree in at least 2 periods, empty + review with less evidence, empty + failed check when they disagree | Like ADI in fiscal 2020 |
+
+**Trial on real filings (Nov 2026, draft rules):** 492 company-quarter values; every check
+passes except an expected warning (14 labels not yet sorted into "metric" or "ignore").
+82 of 82 nine-month figures equal their three quarters; ADI's 2020Q3 cost of goods sold
+($503M) was calculated across its two labels after they agreed in 5 of 5 overlapping periods.
+
 Quarterly periods are covered in `tests/test_checks.py` (completeness and gap filling with
 quarters).
 
