@@ -142,3 +142,43 @@ Small, lumpy products also need a minimum value threshold before an early-warnin
   (to be marked as calculated).
 - **Not filed yet ≠ missing:** e.g. Applied Materials' fiscal year ended in October 2026,
   but its annual report usually comes in December.
+
+## First real revision results (pulls of Dec 22, 2026)
+
+- **Census trade:** October 2026 arrived as a new month (2,915 records). No revisions: all
+  215,985 records from the Nov 24 pull were identical. All 7 checks pass (82 months,
+  308,402 clean rows).
+- **Federal Reserve:** November 2026 arrived as a new month. **10 revisions**, to June–October
+  for utilization and production; capacity was not revised, so the utilization revisions
+  come from production. The largest: **September 2026 utilization +0.88 points** (production
+  index +1.48); the other months moved by −0.02 to −0.24. Units were unchanged, so no review
+  was opened. All 5 checks pass, including utilization = production ÷ capacity in all 83
+  months.
+- **Pull delay vs. detection latency:** first_seen.csv records Census October as first seen on
+  Dec 22, 2026, the date of our pull, while Census likely published it in early December.
+  Most of that gap is our own pull delay, not the source's. A scheduled run (planned:
+  GitHub Actions) would cut it to about a day; the report should separate "source
+  published" from "we picked it up".
+
+## Census concordance: product codes (HS) -> industries (NAICS)
+
+- **Source:** Census "Concordance files for Data Users", one zip per year
+  (https://www.census.gov/foreign-trade/schedules/b/{year}/sbsdf.zip). The 2026 zip has
+  iconcord.txt (20,393 import codes) and econcord.txt (9,779 export codes), plus layout
+  files. Its own readme names the files IMP-CODE.TXT / EXP-CODE.TXT, which is out of date.
+- **Format:** fixed-width text; positions come from imp-stru.txt / exp-stru.txt
+  (e.g. NAICS = characters 266-271). The adapter reads them from the layout each run.
+- **Our products (2026 file):**
+
+  | Product | Imports | Exports | In the Fed's industry (3344)? |
+  |---|---|---|---|
+  | Processors, memory, amplifiers, other ICs | 334413 | 334413 | Yes |
+  | Chipmaking equipment (848620) | 333242 machinery | 333242 | No |
+  | Rare gases (280429) | 325120 industrial gases | 325120 | No |
+  | Polysilicon (280461) | 331410 nonferrous metal refining | 331410 | No |
+  | Doped wafers (381800) | 334413 semiconductors | **325998 other chemicals** | Imports only |
+
+- No product is split across industries within a direction (the 90% rule isn't needed).
+- 274 of 30,172 codes (none of ours) have broad industry codes such as "1121XX" (live
+  animals): Census's placeholder for a broader category. Reported as a warning.
+- Decisions on doped wafers and on split products: see docs/decision_log.md.

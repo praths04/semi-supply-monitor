@@ -156,6 +156,25 @@ passes except an expected warning (14 labels not yet sorted into "metric" or "ig
 Quarterly periods are covered in `tests/test_checks.py` (completeness and gap filling with
 quarters).
 
+### Concordance tests (`tests/test_concordance.py`)
+
+Tiny zips in Census's real format (fixed-width lines plus a layout file), and one test on
+the real 2026 file when it has been downloaded (skipped otherwise, e.g. on GitHub).
+
+| Test | What it proves |
+|---|---|
+| Layout file is read, including single positions | "266-271 NAICS" and "261 USDA" both understood |
+| Fields follow the layout even when Census moves them | Industry codes are still read right if a field shifts |
+| Missing field in layout stops the pull | No silent garbage |
+| Unexpected file names stop the pull | The zip's contents changing is caught |
+| Good table passes every check | No false alarms |
+| Missing product fails | One of our 8 products missing from a direction is caught |
+| Product split across industries warns | The trigger for the 90% rule |
+| Invalid industry code: fail for ours, warn for others | e.g. Census's broad "1121XX" codes for live animals |
+| Falls back to last year's file and says so; stops if neither exists | |
+| Revision tracking flags an industry change | e.g. equipment moving from 333242 to another industry |
+| Real 2026 mapping for our products | Chips → 334413, equipment → 333242, gases → 325120, polysilicon → 331410, doped wafers → 334413 (imports) / 325998 (exports) |
+
 ### Review tool tests (`tests/test_review_changes.py`)
 
 Each test builds two fake pulls in a temporary folder; the real project is never touched.
@@ -171,6 +190,14 @@ Each test builds two fake pulls in a temporary folder; the real project is never
 | Definition change needs a note | Can't accept "what it measures changed" without saying what |
 | Same change seen again is not added twice | Repeated pulls don't pile up duplicate reviews |
 | First ever pull has nothing to compare | Says so instead of failing |
+
+### Concordance checks (run on every pull)
+
+| Check | What it asks | Fails when |
+|---|---|---|
+| `industry_codes_valid` | Does every code have a 6-digit industry code? | One of **our** products has an invalid code (others only warn) |
+| `our_products_present` | Are all 8 products in both the import and export lists? | Any is missing |
+| `one_industry_per_product` | Do all 10-digit codes under one of our products point to the same industry? | Warns if not: the 90% rule then applies |
 
 ## Restructuring check (Phase 2, Nov 2026)
 

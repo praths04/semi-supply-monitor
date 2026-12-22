@@ -1,0 +1,65 @@
+# Source config: Census HS -> NAICS concordance (reference table)
+#
+# The official Census list of which industry (NAICS) each 10-digit product code (HS) belongs
+# to, for imports and for exports. It is the answer key the joins are checked against, so
+# this config is written BY HAND, never by the onboarding assistant: if the AI also set up
+# how its own answer key is read, a mistake could make the proposal and the check wrong in
+# the same way, and the check would pass.
+#
+# Decisions (see docs/decision_log.md):
+#  - Official mapping used as is, including doped wafers (381800): imports -> 334413
+#    (semiconductors), exports -> 325998 (other chemicals). The Fed comparison applies to
+#    imports. (Dec 2026, "option 1")
+#  - If a product's 10-digit codes ever point to different industries, assign the whole
+#    product to one industry only if it holds >= 90% of the product's trade value;
+#    otherwise a person decides. (Dec 2026)
+
+name: concordance
+description: Official Census mapping of 10-digit product codes (HS) to industries (NAICS)
+adapter: concordance                # src/adapters/concordance.py
+frequency: reference                # a lookup table, not a time series
+
+# ---------- Where to get it ----------
+# One zip per year. If this year's file isn't published yet, last year's is used and the
+# run's manifest says so.
+url_template: https://www.census.gov/foreign-trade/schedules/b/{year}/sbsdf.zip
+user_agent: semi-supply-monitor (portfolio project)
+
+# The zip holds one data file and one layout file per direction. Names are matched by
+# pattern (the zip's own readme names them differently from the real files).
+files:
+  imports: {data_starts_with: i, layout_contains: imp-stru}
+  exports: {data_starts_with: e, layout_contains: exp-stru}
+
+# Field positions are read from the layout files every run, never hard-coded.
+# Layout name -> our column name. These fields must exist in the layout, or the pull stops.
+fields:
+  COMMODITY: hs10
+  Descrip_1: description_short
+  Descrip_2: description_long
+  QUANTITY_1: unit_1
+  QUANTITY_2: unit_2
+  SITC: sitc
+  END_USE: end_use
+  USDA: usda
+  NAICS: naics
+  HITECH: hitech
+
+# ---------- What the data looks like ----------
+key: [flow, hs10]
+date_column: null                   # no time dimension
+value_columns: [naics]              # revision tracking watches for industry changes
+revision_group: [flow, hs6]
+
+# ---------- Cleaning rules ----------
+keep_rows: {}
+missing_periods: leave_empty
+
+# Our products: taken from the Census trade config, so the two can't drift apart
+products_from: census_trade
+
+checks:
+  - no_duplicate_records            # universal
+  - industry_codes_valid            # adapter
+  - our_products_present            # adapter
+  - one_industry_per_product        # adapter (the 90% rule's trigger)

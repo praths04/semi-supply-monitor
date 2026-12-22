@@ -56,7 +56,8 @@ def compare(old: pd.DataFrame, new: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     merged = old[key + values].merge(new[key + values], on=key, how="outer",
                                      suffixes=("_old", "_new"), indicator=True)
 
-    old_periods = set(old[date_col])
+    # Reference tables (e.g. the concordance) have no date: anything new is a new record
+    old_periods = set(old[date_col]) if date_col else set()
     changed = pd.Series(False, index=merged.index)
     for col in values:
         a, b = merged[f"{col}_old"], merged[f"{col}_new"]
@@ -65,13 +66,19 @@ def compare(old: pd.DataFrame, new: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     status = pd.Series("unchanged", index=merged.index)
     status[(merged["_merge"] == "both") & changed] = "revised"
     only_new = merged["_merge"] == "right_only"
-    status[only_new & merged[date_col].isin(old_periods)] = "new_record"
-    status[only_new & ~merged[date_col].isin(old_periods)] = "new_month"
+    if date_col:
+        status[only_new & merged[date_col].isin(old_periods)] = "new_record"
+        status[only_new & ~merged[date_col].isin(old_periods)] = "new_month"
+    else:
+        status[only_new] = "new_record"
     status[merged["_merge"] == "left_only"] = "removed"
 
     merged = merged.drop(columns="_merge").assign(status=status)
     main = cfg["value_columns"][0]
-    merged["change"] = merged[f"{main}_new"].fillna(0) - merged[f"{main}_old"].fillna(0)
+    if pd.api.types.is_numeric_dtype(merged[f"{main}_new"]):
+        merged["change"] = merged[f"{main}_new"].fillna(0) - merged[f"{main}_old"].fillna(0)
+    else:
+        merged["change"] = float("nan")   # text values (e.g. an industry code): no arithmetic
     return merged
 
 
@@ -86,7 +93,7 @@ def summarize(result: pd.DataFrame, old_name: str, new_name: str,
 
     revisions = result[result["status"].isin(["revised", "new_record"])]
     by_month = (revisions.groupby(group)["change"]
-                .agg(records="count", net_change="sum").reset_index()
+                .agg(records="count", net_change=lambda c: c.sum(min_count=1)).reset_index()
                 .sort_values(group))
 
     status = "warn" if counts["removed"] else "pass"
@@ -96,7 +103,8 @@ def summarize(result: pd.DataFrame, old_name: str, new_name: str,
         "status": status,
         "counts": counts,
         "date_column": date_col,
-        "new_months": sorted(result.loc[result["status"] == "new_month", date_col].unique().tolist()),
+        "new_months": (sorted(result.loc[result["status"] == "new_month", date_col].unique().tolist())
+                       if date_col and date_col in result.columns else []),
         "revised_months": by_month.to_dict("records"),
     }
 
@@ -109,6 +117,8 @@ def first_seen(snapshots: list[Path], cfg: dict) -> pd.DataFrame:
     This replaces Census's LAST_UPDATE field (which is always "0") and is the starting point
     for detection latency: how long after a month became available did the report flag it.
     """
+    if not cfg.get("date_column"):
+        return pd.DataFrame()             # reference tables have no periods
     rows = []
     for snap in snapshots:
         manifest = json.loads((snap / "manifest.json").read_text())
@@ -148,7 +158,8 @@ def readable_report(summary: dict, source: str = "") -> str:
                   "| " + " | ".join(group) + " | Records changed | Net change |",
                   "|" + "---|" * (len(group) + 2)]
         lines += ["| " + " | ".join(str(r[g]) for g in group)
-                  + f" | {r['records']:,} | {r['net_change']:,.2f} |"
+                  + f" | {r['records']:,} | "
+                  + ("—" if pd.isna(r["net_change"]) else f"{r['net_change']:,.2f}") + " |"
                   for r in summary["revised_months"]]
     else:
         lines.append("No revisions: every period the older pull had is identical in the newer pull.")
@@ -187,7 +198,9 @@ def main() -> None:
     (out_dir / f"{name}_summary.json").write_text(json.dumps(summary, indent=2, default=str))
     report = readable_report(summary, source)
     (out_dir / f"{name}_report.md").write_text(report)
-    first_seen(snapshots, cfg).to_csv(out_dir / "first_seen.csv", index=False)
+    seen = first_seen(snapshots, cfg)
+    if len(seen):
+        seen.to_csv(out_dir / "first_seen.csv", index=False)
 
     print(report)
     print(f"Saved to {out_dir}")

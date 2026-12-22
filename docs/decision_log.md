@@ -1,0 +1,29 @@
+# Decision log
+
+Every decision a person made about something the pipeline couldn't judge on its own.
+Entries are appended by src/review_changes.py, or added by hand for decisions made outside
+the tool (marked "made in discussion"). Entries are never edited.
+
+## 2026-12-21: concordance / doped wafers (381800) industry mapping (made in discussion)
+
+- Situation: Census's official concordance maps doped wafers to industry 334413
+  (semiconductors) for imports, but to 325998 (other chemical products) for exports.
+- Options considered: (1) use the official mapping as is; (2) treat exports as
+  semiconductors too; (3) leave doped wafers out of the Fed comparison.
+- Decision: 1. Use the official mapping as is. The Fed (NAICS 3344) comparison applies to
+  imports, which carry the supply-risk KPIs (concentration, early-warning rules, value per
+  kg, transport mix); exports only feed the two-way trade view.
+- Why: the concordance is the answer key the AI's join proposals are checked against.
+  Overriding it would weaken that check, could hide a future Census change, and could
+  overstate semiconductor exports (the single export code also covers chemical compounds).
+
+## 2026-12-21: concordance / products split across industries: the 90% rule (made in discussion)
+
+- Situation: a 6-digit product can contain 10-digit codes that point to different
+  industries.
+- Decision: measure each industry's share of the product's trade value (from a 10-digit
+  pull); assign the whole product to one industry only if it holds 90% or more, marked
+  "assigned by majority (x%)". Below 90%, a person decides: assign to the majority anyway, or
+  pull that product at 10-digit level from then on and split it.
+- Status: not needed for the 2026 file (every product maps to one industry per direction);
+  the one_industry_per_product check warns if that changes.

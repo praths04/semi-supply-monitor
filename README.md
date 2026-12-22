@@ -96,6 +96,8 @@ sources/census_trade.yaml     everything about the Census source: fields, key, r
 sources/fed_capacity.yaml     the same for the Federal Reserve source
 sources/sec_filings.yaml      SEC company filings: access settings only (data rules to come
                               from the onboarding assistant)
+sources/concordance.yaml      Census product-code -> industry table (hand-written: it is the
+                              answer key the joins are checked against)
 src/
   pull.py                     pull any source and save a dated snapshot
   clean.py                    clean any source, running the checks its config lists
@@ -112,8 +114,9 @@ src/
     census_api.py             Census API client
     fed.py                    Fed (via FRED): calling the API, utilization = production / capacity check
     sec.py                    SEC EDGAR: ticker lookup with name check, downloading company facts
+    concordance.py            Census concordance: reads field positions from the file's own layout
 tests/                        unit tests for the universal checks, the Census adapter and revision tracking
-docs/                         data notes, quality check reference, Census field list
+docs/                         data notes, quality check reference, decision log, Census field list
 ```
 
 **Adding a source** = write `sources/<name>.yaml` + a small `src/adapters/<name>.py`
@@ -179,6 +182,7 @@ python -m pytest tests/                       # unit tests
 - [x] Federal Reserve capacity utilization: second source, added with a config file + adapter; all checks pass on real data
 - [x] Human review of changes the pipeline can't judge (open reviews, evidence, decision log)
 - [ ] SEC company filings: download and quarters step built and tested on real filings (all checks pass with draft rules); the real data rules to be proposed by the onboarding assistant
+- [x] Concordance (product code → industry), the official answer key for joins: tested on the real 2026 file (checks pass; one expected warning for broad codes outside our products)
 - [ ] Onboarding assistant: profile a source (metadata only) → AI proposes config → person approves → decision log
 - [ ] KPIs, early-warning rules, risk score
 - [ ] Monthly report + detection latency
