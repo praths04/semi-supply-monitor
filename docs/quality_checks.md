@@ -175,6 +175,23 @@ the real 2026 file when it has been downloaded (skipped otherwise, e.g. on GitHu
 | Revision tracking flags an industry change | e.g. equipment moving from 333242 to another industry |
 | Real 2026 mapping for our products | Chips → 334413, equipment → 333242, gases → 325120, polysilicon → 331410, doped wafers → 334413 (imports) / 325998 (exports) |
 
+### Profiler tests (`tests/test_profiler.py`)
+
+The profiler builds the only description of a source's data the onboarding assistant sees.
+
+| Test | What it proves |
+|---|---|
+| **No data value appears in the profile** | The privacy guarantee: distinctive text and numbers never leak |
+| Only marked field-name columns show their entries | SEC's `tag` labels shown; everything else hidden |
+| Shapes replace every letter and digit | "5830" → 9999, "2026-10" → 9999-99 |
+| Dates are recognised from their shape | 9999-99 → YYYY-MM |
+| Numbers are described without their values | Whole/negative/zero share only; no min, max or examples |
+| Long text is described as free text | Descriptions get no shapes |
+| Candidate keys are the smallest unique combinations | |
+| Field-name columns aren't free text and can be part of a key | Found on real SEC data |
+| Columns added by the pipeline aren't profiled | `pulled_at` |
+| Blank entries show as blank | |
+
 ### Review tool tests (`tests/test_review_changes.py`)
 
 Each test builds two fake pulls in a temporary folder; the real project is never touched.

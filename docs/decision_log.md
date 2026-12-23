@@ -27,3 +27,15 @@ the tool (marked "made in discussion"). Entries are never edited.
   pull that product at 10-digit level from then on and split it.
 - Status: not needed for the 2026 file (every product maps to one industry per direction);
   the one_industry_per_product check warns if that changes.
+
+## 2026-11-29: onboarding assistant / what the AI may see (made in discussion)
+
+- Decision: the assistant sees a metadata-only profile of a source (column names, types,
+  % empty, distinct counts, shapes such as 9999-99), never data values. One exception:
+  columns a person marks in the source's config as holding field names. For SEC this is
+  the "tag" column (InventoryNet, CostOfRevenue, ...), because SEC stores its field names
+  in a column; without them the assistant could not propose the label mapping.
+- Also decided (Dec 2026): evidence for approval decisions (e.g. whether two labels agree)
+  is computed in Python and shown only to the person, never sent to the AI.
+- Enforced by: tests/test_profiler.py (the privacy test fails if any data value appears in
+  the profile).

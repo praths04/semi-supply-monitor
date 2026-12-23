@@ -104,6 +104,7 @@ src/
   compare_snapshots.py        revision tracking for any source
   check_source.py             quick health check of a source's API
   review_changes.py           a person reviews changes the pipeline can't judge on its own
+  profiler.py                 metadata-only profile of a source: all the onboarding assistant sees
   reviews.py                  open reviews, evidence, decisions (used by pull, clean, review_changes)
   checks.py                   universal checks: duplicates, reconciliation, completeness, gap filling,
                               missing values, allowed ranges
@@ -184,6 +185,7 @@ python -m pytest tests/                       # unit tests
 - [ ] SEC company filings: download and quarters step built and tested on real filings (all checks pass with draft rules); the real data rules to be proposed by the onboarding assistant
 - [x] Concordance (product code → industry), the official answer key for joins: tested on the real 2026 file (checks pass; one expected warning for broad codes outside our products)
 - [ ] Onboarding assistant: profile a source (metadata only) → AI proposes config → person approves → decision log
+  - [x] Step 1, profiler: metadata-only profile, with a privacy test that fails if any data value appears
 - [ ] KPIs, early-warning rules, risk score
 - [ ] Monthly report + detection latency
 - [ ] Scheduled automation (GitHub Actions: monthly run, report delivered by email or GitHub release)

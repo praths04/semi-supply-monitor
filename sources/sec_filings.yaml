@@ -35,3 +35,11 @@ companies:
 # Deliberately broad. Companies use different labels for the same number, and some switch
 # labels over time (found Nov 2026: ADI, Applied Materials), so choosing happens later.
 candidate_tags: [Inventor, Revenue, CostOf]
+
+# ---------- What the onboarding assistant may see ----------
+# The assistant sees a metadata-only profile (src/profiler.py): no data values. The one
+# exception: columns listed here hold FIELD NAMES, not data (SEC stores labels such as
+# InventoryNet in a column called "tag"), so their distinct entries are shown.
+# Decided Nov 29, 2026 (docs/decision_log.md).
+profile:
+  field_name_columns: [tag]
