@@ -105,6 +105,7 @@ src/
   check_source.py             quick health check of a source's API
   review_changes.py           a person reviews changes the pipeline can't judge on its own
   profiler.py                 metadata-only profile of a source: all the onboarding assistant sees
+  assistant.py                onboarding assistant: Claude proposes a source's data rules from its profile
   reviews.py                  open reviews, evidence, decisions (used by pull, clean, review_changes)
   checks.py                   universal checks: duplicates, reconciliation, completeness, gap filling,
                               missing values, allowed ranges
@@ -186,6 +187,7 @@ python -m pytest tests/                       # unit tests
 - [x] Concordance (product code → industry), the official answer key for joins: tested on the real 2026 file (checks pass; one expected warning for broad codes outside our products)
 - [ ] Onboarding assistant: profile a source (metadata only) → AI proposes config → person approves → decision log
   - [x] Step 1, profiler: metadata-only profile, with a privacy test that fails if any data value appears
+  - [x] Step 2, proposer: Claude proposes each data rule with a reason and confidence; Python flags impossible proposals; every run saved with its cost (tested with a fake Claude)
 - [ ] KPIs, early-warning rules, risk score
 - [ ] Monthly report + detection latency
 - [ ] Scheduled automation (GitHub Actions: monthly run, report delivered by email or GitHub release)

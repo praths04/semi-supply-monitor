@@ -192,6 +192,25 @@ The profiler builds the only description of a source's data the onboarding assis
 | Columns added by the pipeline aren't profiled | `pulled_at` |
 | Blank entries show as blank | |
 
+### Proposer tests (`tests/test_assistant.py`)
+
+The proposer sends a source's profile to Claude and gets back proposed data rules. These
+tests use a fake Claude, so they make no API call and cost nothing.
+
+| Test | What it proves |
+|---|---|
+| **The request never contains data values** | The privacy guarantee holds for what is actually sent, not just the profile |
+| **The request ignores our hand-written rules** (all 4 sources) | Deleting every rule from a config doesn't change the request, so the answer key never reaches Claude |
+| Claude sees every check for every source | The same full list each time, not the few written for that source (keeps the grade honest) |
+| Every check in the code has a description | A new check can't be added without telling Claude what it does |
+| A sound proposal has no problems | |
+| A made-up column is flagged | Caught by Python before a person sees it |
+| A check from another source is flagged | e.g. an SEC check proposed for Fed data |
+| Field names must exist in the profile | |
+| An unfinished answer is thrown out | Claude stopped early (ran out of room, or refused) |
+| Cost uses the price per million tokens | |
+| A full run saves the audit file and writes no config | Exactly what was sent and received is on record |
+
 ### Review tool tests (`tests/test_review_changes.py`)
 
 Each test builds two fake pulls in a temporary folder; the real project is never touched.

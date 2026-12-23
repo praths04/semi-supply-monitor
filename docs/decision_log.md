@@ -39,3 +39,18 @@ the tool (marked "made in discussion"). Entries are never edited.
   is computed in Python and shown only to the person, never sent to the AI.
 - Enforced by: tests/test_profiler.py (the privacy test fails if any data value appears in
   the profile).
+
+## 2026-12-22: onboarding assistant / how the proposer works (made in discussion)
+
+- Model: Claude Sonnet 5.5 through Anthropic's official Python package; the answer must
+  follow a fixed format, with a value, a reason and a confidence for every rule.
+- Claude sees every check the pipeline has, for any source, described without naming a
+  source. It has to work out which fit, instead of being handed the few written for this
+  source, so the grade against our hand-written configs means more. Python flags a check
+  that can't run for the source.
+- The practice exam covers three sources with hand-written rules: Census, Fed and the
+  concordance (a reference table with no dates, a different kind of data). SEC is the
+  real job.
+- Not proposed by the assistant: access settings, products, companies, Census row types
+  and origin labels; a person decides those.
+- Enforced by: tests/test_assistant.py.
