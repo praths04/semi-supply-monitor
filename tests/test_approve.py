@@ -171,6 +171,14 @@ def test_key_evidence_counts_duplicates():
     assert approve.evidence("key", values, prepared(), FED) == ["9 rows; 6 duplicates on series_id"]
 
 
+def test_key_evidence_names_a_column_the_key_doesnt_need():
+    """Fed, Dec 23: series_id + month + metric. metric adds nothing."""
+    values = {r: p["value"] for r, p in proposal().items()}
+    values["key"] = ["series_id", "month", "metric"]
+    lines = approve.evidence("key", values, prepared(), FED)
+    assert "metric isn't needed: series_id + month is already unique" in lines
+
+
 def test_the_review_never_calls_claude(setup, monkeypatch):
     def no_call(*args, **kwargs):
         raise AssertionError("the review must not send anything to Claude")
@@ -201,3 +209,12 @@ def test_a_mistyped_answer_at_the_end_asks_again_instead_of_rerunning(setup):
     assert "Type s, e or c." in said
     assert said.count("--- Trial run") == 1
     assert record is not None
+
+
+def test_a_check_that_cant_run_is_reported_and_the_others_still_run(setup):
+    values = {r: p["value"] for r, p in proposal().items()}
+    values["checks"] = ["no_duplicate_records", "labels_agree"]      # labels_agree is SEC's
+    results = approve.trial_run(FED, values, raw())
+    assert {"check": "labels_agree", "status": "fail",
+            "detail": "can't run for this source (skipped)"} in results
+    assert any(r["check"] == "no_duplicate_records" and r["status"] == "pass" for r in results)

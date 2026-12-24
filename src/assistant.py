@@ -21,6 +21,8 @@ and the cost), which stays on this computer.
 Usage:
     python src/assistant.py propose census_trade     # step 2: Claude proposes
     python src/assistant.py review census_trade      # step 3: a person reviews (src/approve.py)
+    python src/assistant.py exam                     # step 4: 3 proposals per graded source, graded
+    python src/assistant.py grade                    # step 4: re-grade without calling Claude
 """
 
 import json
@@ -265,6 +267,7 @@ def propose(source: str, client=None) -> dict:
     response = call_claude(request, client)
     proposal = read_response(response)
     run = {"source": cfg["name"], "snapshot": snapshot, "model": MODEL,
+           "profile_stage": cfg.get("profile", {}).get("stage", "raw"),
            "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
            "request": request, "proposal": proposal,
            "problems": problems(proposal, prof, check_catalog(), runnable_checks(cfg)), "cost": cost(response.usage)}
@@ -277,12 +280,24 @@ def propose(source: str, client=None) -> dict:
 
 
 def main() -> None:
-    if len(sys.argv) != 3 or sys.argv[1] not in ("propose", "review"):
-        raise SystemExit("Usage: python src/assistant.py propose <source>\n"
-                         "       python src/assistant.py review <source>")
+    commands = ("propose", "review", "exam", "grade")
+    if len(sys.argv) < 2 or sys.argv[1] not in commands or (sys.argv[1] in ("propose", "review") and len(sys.argv) != 3):
+        raise SystemExit("Usage: python src/assistant.py propose <source>   Claude proposes rules\n"
+                         "       python src/assistant.py review <source>    a person reviews them\n"
+                         "       python src/assistant.py exam               3 proposals per graded source, then grade\n"
+                         "       python src/assistant.py grade              grade the latest proposals (no API call)")
     if sys.argv[1] == "review":
         from approve import review                       # step 3: a person reviews
         review(sys.argv[2], runnable_checks(load_source(sys.argv[2])))
+        return
+    if sys.argv[1] in ("exam", "grade"):
+        import grade                                     # step 4: grading
+        if sys.argv[1] == "exam":
+            for source in grade.graded_sources():
+                for i in range(grade.RUNS):
+                    run = propose(source)
+                    print(f"  {source} run {i + 1}: ${run['cost']['usd']:.3f}")
+        grade.main()
         return
     run = propose(sys.argv[2])
     print(f"Proposed data rules for {run['source']} (model {run['model']}):\n")

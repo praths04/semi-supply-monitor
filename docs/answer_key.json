@@ -1,0 +1,117 @@
+{
+  "frozen_on": "2026-12-23",
+  "about": "The hand-written data rules the onboarding assistant is graded against, copied from sources/*.yaml on Dec 23, 2026, before any rule suggested by the assistant was adopted. The grader reads only this file, so the configs can keep improving without changing the exam. Changing this file is a decision: log it in docs/decision_log.md.",
+  "sources": {
+    "census_trade": {
+      "key": [
+        "flow",
+        "hs6",
+        "country_code",
+        "month",
+        "origin"
+      ],
+      "date_column": "month",
+      "frequency": "monthly",
+      "value_columns": [
+        "total_value_usd",
+        "air_value_usd",
+        "vessel_value_usd",
+        "air_weight_kg",
+        "vessel_weight_kg",
+        "freight_insurance_usd",
+        "duty_paid_usd"
+      ],
+      "missing_periods": "zero",
+      "completeness_series": [
+        "flow",
+        "hs6"
+      ],
+      "required_values": [],
+      "ranges": [],
+      "checks": [
+        "labels_match_census",
+        "no_duplicate_records",
+        "countries_add_up_to_total",
+        "origins_add_up",
+        "complete_coverage",
+        "transport_split_consistent",
+        "missing_months_filled"
+      ]
+    },
+    "concordance": {
+      "key": [
+        "flow",
+        "hs10"
+      ],
+      "date_column": "none",
+      "frequency": "reference",
+      "value_columns": [
+        "naics"
+      ],
+      "missing_periods": "leave_empty",
+      "completeness_series": [],
+      "required_values": [],
+      "ranges": [],
+      "checks": [
+        "no_duplicate_records",
+        "industry_codes_valid",
+        "our_products_present",
+        "one_industry_per_product"
+      ]
+    },
+    "fed_capacity": {
+      "key": [
+        "series_id",
+        "month"
+      ],
+      "date_column": "month",
+      "frequency": "monthly",
+      "value_columns": [
+        "value"
+      ],
+      "missing_periods": "leave_empty",
+      "completeness_series": [
+        "series_id"
+      ],
+      "required_values": [
+        "value"
+      ],
+      "ranges": [
+        {
+          "column": "value",
+          "where": [
+            "metric",
+            "utilization_pct"
+          ],
+          "min": 0,
+          "max": 100
+        },
+        {
+          "column": "value",
+          "where": [
+            "metric",
+            "production_index"
+          ],
+          "min": 0,
+          "max": null
+        },
+        {
+          "column": "value",
+          "where": [
+            "metric",
+            "capacity_index"
+          ],
+          "min": 0,
+          "max": null
+        }
+      ],
+      "checks": [
+        "no_duplicate_records",
+        "complete_coverage",
+        "no_missing_values",
+        "values_in_range",
+        "utilization_matches_ratio"
+      ]
+    }
+  }
+}

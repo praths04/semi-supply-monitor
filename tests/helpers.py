@@ -40,6 +40,10 @@ def make_raw(rows):
     df["hs6_desc"] = "MEMORIES"
     df["air_value_usd"] = df["total_value_usd"]
     df["vessel_value_usd"] = 0
+    df["air_weight_kg"] = 0                   # the real pull has these columns too; the
+    df["vessel_weight_kg"] = 0                # range check (adopted Dec 23) covers them
+    df["freight_insurance_usd"] = None
+    df["duty_paid_usd"] = None
     return df
 
 

@@ -119,13 +119,23 @@ def trial_config(cfg: dict, values: dict) -> dict:
 
 
 def trial_run(cfg: dict, values: dict, raw: pd.DataFrame) -> list[dict]:
-    """Run every approved check on the real data. Nothing is written."""
+    """Run every approved check on the real data. Nothing is written. A check that can't run
+    for this source is reported as failed and the others still run."""
+    import checks as universal
+    from adapters import load_adapter
+    adapter = load_adapter(cfg["adapter"])
+    available = (set(universal.CHECKS) | set(getattr(adapter, "CHECKS", {}))
+                 | set(getattr(adapter, "POST_CHECKS", {})) | {"missing_months_filled"})
+    cant_run = [c for c in values["checks"] if c not in available]
+    runnable = {**values, "checks": [c for c in values["checks"] if c in available]}
+    skipped = [{"check": c, "status": "fail", "detail": "can't run for this source (skipped)"}
+               for c in cant_run]
     try:
-        _, results = clean(raw, trial_config(cfg, values))
-        return results
+        _, results = clean(raw, trial_config(cfg, runnable))
+        return results + skipped
     except (Exception, SystemExit) as e:          # a rule the pipeline can't use
         return [{"check": "trial run", "status": "fail",
-                 "detail": f"the pipeline couldn't run with these rules: {e}"}]
+                 "detail": f"the pipeline couldn't run with these rules: {e}"}] + skipped
 
 
 # ---------- Evidence (computed here, shown only to the reviewer) ----------
@@ -143,7 +153,16 @@ def evidence(rule: str, values: dict, df: pd.DataFrame, cfg: dict) -> list[str]:
     has_date = date != "none" and date in df.columns
     if rule == "key":
         dup = int(df.duplicated(v).sum())
-        return [f"{len(df):,} rows; {dup:,} duplicates on {' + '.join(v)}"]
+        lines = [f"{len(df):,} rows; {dup:,} duplicates on {' + '.join(v)}"]
+        if dup == 0 and len(v) > 1:
+            # A column the key doesn't need: the others are unique without it
+            for col in v:
+                rest = [c for c in v if c != col]
+                if not df.duplicated(rest).any():
+                    lines.append(f"{col} isn't needed: {' + '.join(rest)} is already unique")
+            if len(lines) > 2:
+                lines.append("(each on its own: drop one, then check again)")
+        return lines
     if rule == "date_column":
         if not has_date:
             return [f"no date column: the {len(df):,} rows are treated as one lookup table"]

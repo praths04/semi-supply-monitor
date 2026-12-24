@@ -80,3 +80,30 @@ the tool (marked "made in discussion"). Entries are never edited.
 - 9 approved, 0 edited, 0 rejected.
 - Trial run: 5 of 5 checks passed.
 - Saved to: data/assistant_runs/fed_capacity/approved_20261224T021929Z.yaml
+
+## 2026-12-23: onboarding assistant / how proposals are graded (made in discussion)
+
+- Each graded source (Census, Fed, concordance) is proposed 3 times, because Claude's
+  answers vary a little between runs.
+- Four results per rule: match, close, miss, and "beyond" (a rule our config doesn't have).
+  Beyond is not counted as right or wrong: our answer key isn't perfect, so a person judges
+  those.
+- The score is matches out of graded rules. Close is reported separately, not as half a
+  point, because any weight would be arbitrary.
+- Claude's original proposals are graded, never the reviewed versions.
+- Results: docs/assistant_eval.md (generated, public). Enforced by: tests/test_grade.py.
+
+## 2026-12-23: onboarding assistant / practice exam follow-ups (made in discussion)
+
+- Grading judges rules by their effect: ranges by what they allow for each group of rows;
+  every proposal trial-run on the real data, and a rule that differs from ours and makes
+  its check fail becomes a miss; a check that can't run for the source is a miss.
+- The answer key is frozen in docs/answer_key.json (Dec 23, before any suggestion was
+  adopted). The grader reads only that file; changing it is a logged decision.
+- Adopted from the assistant's "beyond" suggestions, into sources/census_trade.yaml only:
+  no trade value or weight can be negative; total, air and vessel values can never be empty.
+  Real Census clean: all 9 checks pass.
+- Concordance value_columns: graded as a miss, with a note that our answer key uses the
+  setting for revision tracking (naics) while Claude was told it means numeric measures.
+- The review now flags key columns that aren't needed (e.g. Fed: metric).
+

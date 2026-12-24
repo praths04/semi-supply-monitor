@@ -228,6 +228,31 @@ Fed-like table; no call to Claude is made.
 | **The review never calls Claude** | Evidence stays with the person |
 | A labelled profile shows label names but no values | The Fed's metric names are shown; its numbers are not |
 | A mistyped answer at the end asks again | Found on the first real review: typing `a` at the save prompt re-ran the trial silently |
+| Key evidence names a column the key doesn't need | Fed: "metric isn't needed: series_id + month is already unique" |
+| A check that can't run is reported and the others still run | |
+
+### Grading tests (`tests/test_grade.py`)
+
+The grading scores Claude's proposals against our hand-written rules. These tests use
+made-up proposals whose grade is known.
+
+| Test | What it proves |
+|---|---|
+| Same columns in another order match | Order doesn't matter for a key |
+| A key with an unneeded column is close | The Fed run of Dec 23 (series_id + month + metric) |
+| A key missing a column is a miss | e.g. a Census key without flow |
+| **A rule our config lacks is "beyond", not wrong** | Our answer key isn't perfect; a person judges these |
+| **Ranges are compared by what they allow, not how they are written** | "Utilization 0-100, nothing negative anywhere" = ours |
+| Ranges that let through what ours forbids are a miss | The raw-data run of Dec 22: no utilization cap |
+| Stricter ranges are close | |
+| Checks report picked, missed and added | |
+| A check that can't run for the source is a miss | Census run added a concordance check |
+| **A rule whose check fails on the real data becomes a miss** | Census: "every country every month" looks close but fails |
+| **The answer key is frozen and ignores config changes** | Census got two adopted rules; the exam didn't change |
+| Value columns with the main measure are close | |
+| A reference table has no date column | The concordance |
+| **The report never gives half points** | Close is reported separately |
+| Older runs get their profile stage from what was sent | Raw vs labelled runs are compared fairly |
 
 ### Review tool tests (`tests/test_review_changes.py`)
 
