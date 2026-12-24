@@ -11,6 +11,12 @@ description: U.S. imports and exports of semiconductor products, by country and 
 adapter: census                     # src/adapters/census.py
 frequency: monthly
 
+# ---------- What the onboarding assistant may see (src/profiler.py) ----------
+# stage prepared: profiled after prepare adds our row-type and origin labels
+profile:
+  stage: prepared
+  field_name_columns: [row_type, origin]   # names, not measurements: shown to the assistant
+
 # ---------- Where to get it ----------
 api:
   base_url: https://api.census.gov/data/timeseries/intltrade

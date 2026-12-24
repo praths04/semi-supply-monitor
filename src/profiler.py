@@ -29,6 +29,7 @@ from datetime import datetime, timezone
 
 import pandas as pd
 
+from adapters import hook, load_adapter
 from config import PROJECT_ROOT, list_snapshots, load_source
 
 RUNS_DIR = PROJECT_ROOT / "data" / "assistant_runs"
@@ -117,6 +118,8 @@ def profile(df: pd.DataFrame, cfg: dict) -> dict:
             entry["field_names"] = names[:MAX_FIELD_NAMES]
             entry["field_names_note"] = ("marked in the config as holding field names; "
                                          "listed because they are metadata")
+            if col == cfg.get("profile", {}).get("labels_to_map"):
+                entry["labels_to_map"] = True
         columns.append(entry)
     return {
         "source": cfg["name"],
@@ -150,16 +153,31 @@ def readable(p: dict) -> str:
     return "\n".join(lines)
 
 
+def table_to_profile(cfg: dict) -> tuple[pd.DataFrame, str]:
+    """The newest snapshot, as the assistant should see it.
+
+    profile.stage (config, set by a person):
+      raw        (default) the data exactly as downloaded
+      prepared   after the adapter's prepare step, which adds readable labels from the
+                 source's setup (e.g. the Fed's metric names). Not for a source whose prepare
+                 step needs the very rules being proposed (SEC: quarters need the label mapping).
+    """
+    snapshots = list_snapshots(cfg["name"])
+    if not snapshots:
+        raise SystemExit(f"No snapshots for {cfg['name']}. Run: python src/pull.py {cfg['name']}")
+    df = pd.read_parquet(snapshots[-1] / "data.parquet")
+    if cfg.get("profile", {}).get("stage", "raw") == "prepared":
+        df = hook(load_adapter(cfg["adapter"]), "prepare")(df, cfg)
+    return df, snapshots[-1].name
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         raise SystemExit("Usage: python src/profiler.py <source>")
     cfg = load_source(sys.argv[1])
-    snapshots = list_snapshots(cfg["name"])
-    if not snapshots:
-        raise SystemExit(f"No snapshots for {cfg['name']}. Run: python src/pull.py {cfg['name']}")
-    raw = pd.read_parquet(snapshots[-1] / "data.parquet")
-    p = profile(raw, cfg)
-    p["snapshot"] = snapshots[-1].name
+    df, snapshot = table_to_profile(cfg)
+    p = profile(df, cfg)
+    p["snapshot"] = snapshot
 
     out_dir = RUNS_DIR / cfg["name"]
     out_dir.mkdir(parents=True, exist_ok=True)

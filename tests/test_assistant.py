@@ -134,10 +134,7 @@ def test_cost_uses_the_price_per_million_tokens():
 
 
 def test_a_full_run_saves_the_audit_file_and_writes_no_config(tmp_path, monkeypatch):
-    snap = tmp_path / "snapshots" / "run1"
-    snap.mkdir(parents=True)
-    table().to_parquet(snap / "data.parquet")
-    monkeypatch.setattr(assistant, "list_snapshots", lambda name: [snap])
+    monkeypatch.setattr(assistant, "table_to_profile", lambda cfg: (table(), "run1"))
     monkeypatch.setattr(assistant, "load_source", lambda name: source_cfg())
     monkeypatch.setattr(assistant, "RUNS_DIR", tmp_path / "runs")
     fake = FakeClaude(good_proposal())

@@ -211,6 +211,24 @@ tests use a fake Claude, so they make no API call and cost nothing.
 | Cost uses the price per million tokens | |
 | A full run saves the audit file and writes no config | Exactly what was sent and received is on record |
 
+### Review step tests (`tests/test_approve.py`)
+
+A person reviews Claude's proposal rule by rule. These tests use scripted answers and a tiny
+Fed-like table; no call to Claude is made.
+
+| Test | What it proves |
+|---|---|
+| **Approving everything never touches the answer key** | Rules for Census / Fed / concordance go to a separate file; our hand-written configs are unchanged |
+| An edit needs a valid value and a reason | A mistyped range is refused; Claude's original value is kept on record |
+| A needed rule can't be rejected; a rejection needs a reason | e.g. the key must be edited, not removed |
+| Cancel writes nothing | No rules file, no review record, no decision log entry |
+| A source with no rules gets them written into its config | The SEC case: access settings kept, each rule marked "AI-proposed, approved by reviewer" |
+| Range evidence shows the actual spread by label | e.g. utilization 76 to 92, so the reviewer can add the 0-100 cap |
+| Key evidence counts duplicates | |
+| **The review never calls Claude** | Evidence stays with the person |
+| A labelled profile shows label names but no values | The Fed's metric names are shown; its numbers are not |
+| A mistyped answer at the end asks again | Found on the first real review: typing `a` at the save prompt re-ran the trial silently |
+
 ### Review tool tests (`tests/test_review_changes.py`)
 
 Each test builds two fake pulls in a temporary folder; the real project is never touched.

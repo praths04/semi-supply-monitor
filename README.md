@@ -106,6 +106,7 @@ src/
   review_changes.py           a person reviews changes the pipeline can't judge on its own
   profiler.py                 metadata-only profile of a source: all the onboarding assistant sees
   assistant.py                onboarding assistant: Claude proposes a source's data rules from its profile
+  approve.py                  onboarding assistant: a person reviews each proposed rule against evidence, then a trial run
   reviews.py                  open reviews, evidence, decisions (used by pull, clean, review_changes)
   checks.py                   universal checks: duplicates, reconciliation, completeness, gap filling,
                               missing values, allowed ranges
@@ -188,6 +189,7 @@ python -m pytest tests/                       # unit tests
 - [ ] Onboarding assistant: profile a source (metadata only) → AI proposes config → person approves → decision log
   - [x] Step 1, profiler: metadata-only profile, with a privacy test that fails if any data value appears
   - [x] Step 2, proposer: Claude proposes each data rule with a reason and confidence; Python flags impossible proposals; every run saved with its cost (tested with a fake Claude)
+  - [x] Step 3, review: each rule shown with evidence from the real data (to the person only); approve / edit / reject with reasons; trial run of every check; decision log entry
 - [ ] KPIs, early-warning rules, risk score
 - [ ] Monthly report + detection latency
 - [ ] Scheduled automation (GitHub Actions: monthly run, report delivered by email or GitHub release)

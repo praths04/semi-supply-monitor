@@ -54,3 +54,29 @@ the tool (marked "made in discussion"). Entries are never edited.
 - Not proposed by the assistant: access settings, products, companies, Census row types
   and origin labels; a person decides those.
 - Enforced by: tests/test_assistant.py.
+
+## 2026-12-23: onboarding assistant / the review step (made in discussion)
+
+- What the assistant profiles: the data after the adapter's prepare step, for sources
+  where that step only adds labels from the source's setup (Fed: each series' metric name
+  and units; Census: our row-type and origin labels; concordance: the 6-digit code). Those
+  label columns are shown by name, like SEC's tag; every number stays hidden. They come
+  from the "where to get it" setup a person does before onboarding, not from the answer
+  key. SEC stays raw: its quarters can't be built until the label mapping is approved.
+- Only a column marked labels_to_map (SEC's tag) is mapped to metrics; other label
+  columns are just readable names.
+- Approvals are recorded as "reviewer", never a name or email (the log is public).
+- Approved rules for sources we wrote by hand (Census, Fed, concordance) go to a separate
+  file in data/assistant_runs/, never into the answer-key configs. A source with no rules
+  yet (SEC) gets them written into its config.
+- Grading (step 4) uses Claude's original proposal, so the reviewer's fixes don't inflate
+  its score.
+- Enforced by: tests/test_approve.py.
+
+
+## 2026-12-23: fed_capacity / data rules reviewed (onboarding assistant)
+
+- Proposed by claude-sonnet-5-5 from a metadata-only profile; reviewed by reviewer.
+- 9 approved, 0 edited, 0 rejected.
+- Trial run: 5 of 5 checks passed.
+- Saved to: data/assistant_runs/fed_capacity/approved_20261224T021929Z.yaml

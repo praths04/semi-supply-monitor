@@ -42,4 +42,6 @@ candidate_tags: [Inventor, Revenue, CostOf]
 # InventoryNet in a column called "tag"), so their distinct entries are shown.
 # Decided Nov 29, 2026 (docs/decision_log.md).
 profile:
+  stage: raw                        # quarters can't be built until the label mapping is approved
   field_name_columns: [tag]
+  labels_to_map: tag                # the assistant maps these labels to inventory / revenue / cost

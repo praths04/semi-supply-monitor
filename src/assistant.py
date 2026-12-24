@@ -19,19 +19,17 @@ Every run is saved to data/assistant_runs/<source>/ (exactly what was sent and r
 and the cost), which stays on this computer.
 
 Usage:
-    python src/assistant.py propose census_trade
+    python src/assistant.py propose census_trade     # step 2: Claude proposes
+    python src/assistant.py review census_trade      # step 3: a person reviews (src/approve.py)
 """
 
 import json
 import sys
 from datetime import datetime, timezone
 
-import pandas as pd
-
-import checks as universal
 from adapters import load_adapter
-from config import list_snapshots, load_source
-from profiler import RUNS_DIR, profile
+from config import load_source
+from profiler import RUNS_DIR, profile, table_to_profile
 
 MODEL = "claude-sonnet-5-5"
 # Price per million tokens, from https://platform.claude.com/docs/models/sonnet-5-5/overview
@@ -157,7 +155,8 @@ Rules to propose:
   strings for all rows. Set has_min / has_max to false when there is no bound (the min/max
   numbers are then ignored).
 - checks: which of the available checks should run for this source (list below).
-- metric_mapping and ignore_labels: ONLY if the profile has a field-name column. Map field
+- metric_mapping and ignore_labels: ONLY if a column in the profile is marked
+  "labels_to_map" (other field-name columns are just readable labels). Map its field
   names to standard metrics (e.g. inventory, revenue, cogs), each with kind "instant" (a
   point-in-time balance) or "duration" (a flow over a period), and labels in priority order
   (first wins when several exist for the same period). Put every other field name in
@@ -260,14 +259,12 @@ def readable(proposal: dict, issues: list[str], spent: dict) -> str:
 
 def propose(source: str, client=None) -> dict:
     cfg = load_source(source)
-    snapshots = list_snapshots(cfg["name"])
-    if not snapshots:
-        raise SystemExit(f"No snapshots for {cfg['name']}. Run: python src/pull.py {cfg['name']}")
-    prof = profile(pd.read_parquet(snapshots[-1] / "data.parquet"), cfg)
+    df, snapshot = table_to_profile(cfg)
+    prof = profile(df, cfg)
     request = build_request(prof, cfg)
     response = call_claude(request, client)
     proposal = read_response(response)
-    run = {"source": cfg["name"], "snapshot": snapshots[-1].name, "model": MODEL,
+    run = {"source": cfg["name"], "snapshot": snapshot, "model": MODEL,
            "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
            "request": request, "proposal": proposal,
            "problems": problems(proposal, prof, check_catalog(), runnable_checks(cfg)), "cost": cost(response.usage)}
@@ -280,8 +277,13 @@ def propose(source: str, client=None) -> dict:
 
 
 def main() -> None:
-    if len(sys.argv) != 3 or sys.argv[1] != "propose":
-        raise SystemExit("Usage: python src/assistant.py propose <source>")
+    if len(sys.argv) != 3 or sys.argv[1] not in ("propose", "review"):
+        raise SystemExit("Usage: python src/assistant.py propose <source>\n"
+                         "       python src/assistant.py review <source>")
+    if sys.argv[1] == "review":
+        from approve import review                       # step 3: a person reviews
+        review(sys.argv[2], runnable_checks(load_source(sys.argv[2])))
+        return
     run = propose(sys.argv[2])
     print(f"Proposed data rules for {run['source']} (model {run['model']}):\n")
     print(readable(run["proposal"], run["problems"], run["cost"]))

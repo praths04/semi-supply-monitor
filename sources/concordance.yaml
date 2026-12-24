@@ -19,6 +19,11 @@ description: Official Census mapping of 10-digit product codes (HS) to industrie
 adapter: concordance                # src/adapters/concordance.py
 frequency: reference                # a lookup table, not a time series
 
+# ---------- What the onboarding assistant may see (src/profiler.py) ----------
+# stage prepared: profiled after prepare adds the 6-digit product code
+profile:
+  stage: prepared
+
 # ---------- Where to get it ----------
 # One zip per year. If this year's file isn't published yet, last year's is used and the
 # run's manifest says so.

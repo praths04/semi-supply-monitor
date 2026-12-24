@@ -16,6 +16,12 @@ description: U.S. semiconductor and electronic component production, capacity an
 adapter: fed                        # src/adapters/fed.py
 frequency: monthly
 
+# ---------- What the onboarding assistant may see (src/profiler.py) ----------
+# stage prepared: profiled after prepare adds each series' readable name and units
+profile:
+  stage: prepared
+  field_name_columns: [metric, units]   # names, not measurements: shown to the assistant
+
 # ---------- Where to get it ----------
 api:
   base_url: https://api.stlouisfed.org/fred
