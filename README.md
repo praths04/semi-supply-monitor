@@ -92,35 +92,39 @@ Each data source is described by **one config file**. The pipeline code is gener
 reads the config; only what a config can't describe lives in a small **adapter**.
 
 ```
-sources/census_trade.yaml     everything about the Census source: fields, key, rules, checks
-sources/fed_capacity.yaml     the same for the Federal Reserve source
-sources/sec_filings.yaml      SEC company filings: access settings only (data rules to come
+sources/                      one config file per source
+  census_trade.yaml           Census trade: fields, key, rules, checks
+  fed_capacity.yaml           Federal Reserve capacity (the same pattern)
+  sec_filings.yaml            SEC filings: access settings only (rules to come
                               from the onboarding assistant)
-sources/concordance.yaml      Census product-code -> industry table (hand-written: it is the
-                              answer key the joins are checked against)
+  concordance.yaml            product code -> industry table
+joins/
+  trade_capacity.yaml         Census trade + industry + Fed capacity
 src/
-  pull.py                     pull any source and save a dated snapshot
-  clean.py                    clean any source, running the checks its config lists
+  pull.py                     pull any source, save a dated snapshot
+  clean.py                    clean any source, running its checks
+  join.py                     join clean tables, with checks against join mistakes
   compare_snapshots.py        revision tracking for any source
   check_source.py             quick health check of a source's API
-  review_changes.py           a person reviews changes the pipeline can't judge on its own
-  profiler.py                 metadata-only profile of a source: all the onboarding assistant sees
-  assistant.py                onboarding assistant: Claude proposes a source's data rules from its profile
-  approve.py                  onboarding assistant: a person reviews each proposed rule against evidence, then a trial run
-  grade.py                    onboarding assistant: grades Claude's proposals against our hand-written rules
-  reviews.py                  open reviews, evidence, decisions (used by pull, clean, review_changes)
-  checks.py                   universal checks: duplicates, reconciliation, completeness, gap filling,
-                              missing values, allowed ranges
-  http_utils.py               shared: API keys from .env, retries
-  config.py                   project settings (target company, company-to-product lookup)
-  adapters/
-    census.py                 Census-only: calling the API, row labels, origin split, transport checks
+  review_changes.py           a person reviews changes the pipeline can't judge
+  profiler.py                 onboarding assistant 1: metadata-only profile
+  assistant.py                onboarding assistant 2: Claude proposes data rules
+  approve.py                  onboarding assistant 3: a person reviews them
+  grade.py                    onboarding assistant 4: grading vs our rules
+  reviews.py                  open reviews, evidence, decisions
+  checks.py                   universal checks (duplicates, reconciliation,
+                              completeness, gaps, missing values, ranges)
+  http_utils.py               API keys from .env, retries
+  config.py                   project settings (target company, products)
+  adapters/                   only what a config can't describe
+    census.py                 Census: API calls, row labels, origin, transport
     census_api.py             Census API client
-    fed.py                    Fed (via FRED): calling the API, utilization = production / capacity check
-    sec.py                    SEC EDGAR: ticker lookup with name check, downloading company facts
-    concordance.py            Census concordance: reads field positions from the file's own layout
-tests/                        unit tests for the universal checks, the Census adapter and revision tracking
-docs/                         data notes, quality check reference, decision log, Census field list
+    fed.py                    Fed (FRED): API calls, utilization check
+    sec.py                    SEC: ticker lookup, filings -> quarters
+    concordance.py            concordance: fixed-width file from its layout
+tests/                        unit tests (pytest)
+docs/                         data notes, quality checks, decision log,
+                              assistant results, frozen answer key
 ```
 
 **Adding a source** = write `sources/<name>.yaml` + a small `src/adapters/<name>.py`
@@ -139,6 +143,13 @@ each was fixed in the general code, and Census results stayed identical:
    config and warns on a change, so a re-scale is never mistaken for a real change.
 5. Completeness and gap filling assumed **monthly** data → they now follow each config's
    `frequency` (monthly or quarterly), for SEC filings.
+
+**Joining sources.** `joins/<name>.yaml` names a base table and lookups; `src/join.py`
+keeps every base row and only adds columns. Each run checks for the classic join mistakes
+(rows multiplied or lost, totals changed, rows that found no match) and writes nothing if
+one fails. Careful when adding up Census exports: each export comes as *all origins*,
+*U.S.-made* and *re-exported*, and all = U.S.-made + re-exported, so totals must use
+`origin == "all"` only.
 
 ## Human review of changes the pipeline can't judge
 
@@ -170,6 +181,7 @@ python src/check_source.py census_trade       # is the API working, what's the l
 python src/pull.py census_trade               # download and save a dated snapshot
 python src/clean.py census_trade              # checks + clean table
 python src/compare_snapshots.py census_trade  # what changed since the previous pull
+python src/join.py trade_capacity              # trade + industry + Fed, with join checks
 python src/pull.py fed_capacity               # same commands work for every source
 python src/review_changes.py fed_capacity     # only when a pull says a change needs review
 python -m pytest tests/                       # unit tests
@@ -187,6 +199,7 @@ python -m pytest tests/                       # unit tests
 - [x] Human review of changes the pipeline can't judge (open reviews, evidence, decision log)
 - [ ] SEC company filings: download and quarters step built and tested on real filings (all checks pass with draft rules); the real data rules to be proposed by the onboarding assistant
 - [x] Concordance (product code → industry), the official answer key for joins: tested on the real 2026 file (checks pass; one expected warning for broad codes outside our products)
+- [x] Join 1, trade + capacity: every Census row gets its industry and, for chip-industry products, the Fed's utilization for that month; checks for lost or duplicated rows and unchanged totals
 - [ ] Onboarding assistant: profile a source (metadata only) → AI proposes config → person approves → decision log
   - [x] Step 1, profiler: metadata-only profile, with a privacy test that fails if any data value appears
   - [x] Step 2, proposer: Claude proposes each data rule with a reason and confidence; Python flags impossible proposals; every run saved with its cost (tested with a fake Claude)

@@ -254,6 +254,32 @@ made-up proposals whose grade is known.
 | **The report never gives half points** | Close is reported separately |
 | Older runs get their profile stage from what was sent | Raw vs labelled runs are compared fairly |
 
+### Join tests (`tests/test_join.py`)
+
+Joins keep every row of the base table and only add columns. These tests use tiny made-up
+tables with the real join config (`joins/trade_capacity.yaml`).
+
+| Test | What it proves |
+|---|---|
+| Every row gets its industry, and the Fed only where it applies | Chips get the Fed's numbers; equipment and chemicals don't |
+| Doped wafers get the Fed's numbers when imported, not when exported | The per-direction mapping (decision of Dec 22) |
+| **A product with two industries stops the join** | Otherwise its rows would be duplicated |
+| A split in a product we don't trade doesn't matter | 1,563 real concordance codes point to two industries; none are ours |
+| A product missing from the concordance stops the join | |
+| A missing Fed month fails only where the Fed applies | |
+| **Rows and totals checks catch a join that multiplies rows** | The safety net works even if the first guard were removed |
+| A failed check writes no joined table | |
+
+### Join checks (run on every join)
+
+| Check | What it catches |
+|---|---|
+| one_value_per_match | A lookup with two answers for one match (would multiply rows) |
+| every_row_matched | A product with no industry |
+| covers_periods | A month where the Fed applies but has no numbers |
+| rows_unchanged | Rows gained or lost by the join |
+| totals_unchanged | Trade dollars changed by the join |
+
 ### Review tool tests (`tests/test_review_changes.py`)
 
 Each test builds two fake pulls in a temporary folder; the real project is never touched.

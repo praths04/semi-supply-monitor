@@ -182,3 +182,17 @@ Small, lumpy products also need a minimum value threshold before an early-warnin
 - 274 of 30,172 codes (none of ours) have broad industry codes such as "1121XX" (live
   animals): Census's placeholder for a broader category. Reported as a warning.
 - Decisions on doped wafers and on split products: see docs/decision_log.md.
+
+## Join 1: trade + industry + Fed capacity (Dec 24, 2026)
+
+- 308,402 rows in and out; trade total unchanged ($1,240,704,499,864); every row found its
+  industry; the Fed applies to 206,886 rows (chips, and doped-wafer imports) and covers all
+  82 trade months (Jan 2020 to Oct 2026; the Fed's November has no trade month yet).
+- Example: memory chip imports from Taiwan, Sep 2026: $238M, industry 334413, chip-industry
+  utilization 79.3%.
+- Caveat: the 2026 concordance is used for every month back to 2020. Product codes are
+  occasionally reassigned between years; ours map to the same industries in the 2026 file,
+  and revision tracking on the concordance would show a change.
+- 1,563 concordance codes outside our products point to more than one industry; the join
+  only checks the codes it uses.
+

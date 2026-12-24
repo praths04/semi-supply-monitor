@@ -1,0 +1,36 @@
+# ============================================================================
+# Join: Census trade + industry (concordance) + Fed chip-industry capacity
+# Written by hand on Dec 24, 2026: the answer key for when the onboarding assistant
+# proposes this join itself. Run: python src/join.py trade_capacity
+# ============================================================================
+name: trade_capacity
+description: >
+  Every clean Census trade row, with its product's industry from the concordance and,
+  for products in the Fed's chip industry (3344), the Fed's utilization, production and
+  capacity for that month.
+
+# The table every row comes from. Nothing is added or removed: the join only adds columns.
+base: census_trade                   # data/clean/census_trade.parquet
+totals: [total_value_usd]            # must be identical before and after the join
+
+lookups:
+  # 1. Product -> industry. Per direction, because doped wafers (381800) are an
+  #    electronics product when imported and a chemical when exported.
+  - name: industry
+    from: concordance                # data/clean/concordance.parquet (10-digit codes)
+    match: {flow: flow, hs6: hs6}    # base column: lookup column
+    take: {naics: industry}          # lookup column: new column name
+    every_row_must_match: true       # a product with no industry stops the join
+
+  # 2. Month -> the Fed's numbers, only where they apply. The Fed measures industry 3344
+  #    (semiconductors and other electronic components); the decision of Dec 22 applies
+  #    it to products whose industry starts with 3344 (chips; doped wafers, imports only).
+  - name: fed
+    from: fed_capacity               # data/clean/fed_capacity.parquet (one row per series-month)
+    match: {month: month}
+    spread: {names: metric, values: value, prefix: fed_}   # one column per metric
+    applies_when: {column: industry, starts_with: "3344"}
+    flag: fed_applies                # True where the Fed's numbers apply; else the columns stay empty
+    must_cover_periods: true         # every month where it applies must have Fed numbers
+
+output: trade_capacity               # data/joined/trade_capacity.parquet

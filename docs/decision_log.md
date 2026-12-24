@@ -107,3 +107,15 @@ the tool (marked "made in discussion"). Entries are never edited.
   setting for revision tracking (naics) while Claude was told it means numeric measures.
 - The review now flags key columns that aren't needed (e.g. Fed: metric).
 
+## 2026-12-24: joins / the first join, trade + capacity (made in discussion)
+
+- Order: join Census and Fed now (both clean), then SEC, then join SEC in.
+- The joined table keeps every Census row and adds columns: industry, and the Fed's
+  utilization, production and capacity where the industry starts with 3344, flagged
+  fed_applies. No totals yet; that is the KPI step.
+- Checks against join mistakes on every run; nothing is written if one fails.
+- Written by hand (joins/trade_capacity.yaml), so it can be the answer key when the
+  onboarding assistant proposes this join. The SEC join will be its real job, approved by a
+  person.
+- Export totals must use origin == "all" (noted in the README).
+
