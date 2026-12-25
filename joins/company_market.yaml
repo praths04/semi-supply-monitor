@@ -1,0 +1,53 @@
+# ============================================================================
+# Join: each company's quarterly filings + its product's market trade flows
+# Written by hand on Dec 24, 2026: answer key #2 for when the onboarding assistant
+# proposes joins. Run: python src/join.py company_market
+# ============================================================================
+name: company_market
+description: >
+  One row per company per calendar quarter: inventory, revenue and cost of goods sold from
+  its filings, next to the U.S. trade flows of the product it makes or supplies, added up
+  from months into quarters, and the Fed's chip-industry utilization where it applies.
+  The trade columns describe the company's MARKET (every company's shipments of that
+  product across the U.S. border), not the company's own shipments.
+
+base: sec_filings                    # data/clean/sec_filings.parquet (one row per metric)
+base_spread:                         # one row per company-quarter, one column per metric
+  index: [ticker, role, calendar_quarter]
+  names: metric
+  values: value
+totals: [inventory, revenue, cogs]   # must be identical before and after the join
+
+lookups:
+  # 1. Company -> the product it makes or supplies (U.S. trade code, HS6). Moved here
+  #    from src/config.py. Applied Materials and KLA share the equipment code.
+  - name: product
+    assign:
+      from_column: ticker
+      new_column: hs6
+      values:
+        MU: "854232"                 # memory chips
+        INTC: "854231"               # processors and controllers
+        ADI: "854239"                # other integrated circuits
+        MTSI: "854233"               # amplifiers
+        AMAT: "848620"               # chipmaking equipment
+        KLAC: "848620"
+    every_row_must_match: true
+
+  # 2. Product + quarter -> the market's trade flows. Months are added up into calendar
+  #    quarters (Jan-Mar = Q1), and only quarters with all 3 months of trade are filled:
+  #    one month must never pass for a full quarter (Census runs about 2 months behind).
+  - name: market
+    from: trade_capacity             # data/joined/trade_capacity.parquet (join 1)
+    folder: joined
+    where: {origin: all}             # exports also come as U.S.-made + re-exported; all = both
+    to_quarter: {from: month, new: calendar_quarter}
+    by: [hs6, calendar_quarter]
+    columns:
+      market_imports_usd: {sum: total_value_usd, where: {flow: imports}}
+      market_exports_usd: {sum: total_value_usd, where: {flow: exports}}
+      fed_utilization_pct: {mean_of_months: fed_utilization_pct, where: {fed_applies: true}}
+    match: {hs6: hs6, calendar_quarter: calendar_quarter}
+    flag: market_quarter_complete    # False where the quarter has fewer than 3 months of trade
+
+output: company_market               # data/joined/company_market.parquet

@@ -211,3 +211,22 @@ Small, lumpy products also need a minimum value threshold before an early-warnin
   under company-specific labels we don't download. Another reason InventoryNet, the only
   complete total, is the inventory label.
 
+## Join 2: company filings + market trade (Dec 24, 2026)
+
+- 498 SEC rows become 166 company-quarters (6 companies); every company found its product;
+  company totals unchanged; quarterly trade equals the sum of its months (imports $314.9B,
+  exports $423.4B over 27 complete quarters). 2019Q4 (before the trade data starts) and
+  2026Q4 (October only so far) are flagged and left empty.
+- What the trade columns mean: the U.S. imports and exports of the product a company makes
+  or supplies, from every company. Census doesn't say whose chips cross the border, so this
+  is the company's MARKET, not its own shipments. Micron, for example, makes much of its
+  DRAM abroad, so its own imports are part of the memory-chip number, alongside Samsung's,
+  SK Hynix's and others'. A chipmaker using this would join its own shipment data here (see
+  the README, "Extending this to in-house data").
+- First look, read straight off the joined table (not an analysis yet): U.S. memory-chip
+  imports rose from $0.47B in 2025Q3 to $3.39B in 2026Q3 (about 7x), while Micron's
+  inventory went from $8.4B to $10.4B. These are DOLLARS: memory prices rose sharply in the
+  same period (Micron's own revenue grew about 5x), so this is not necessarily 7x more chips.
+  Census also reports weights, which could separate price from volume; that belongs in the
+  KPI step.
+

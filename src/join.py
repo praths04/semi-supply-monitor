@@ -48,11 +48,63 @@ def examples(df: pd.DataFrame, columns: list[str], n: int = 5) -> str:
 
 # ---------- Lookups ----------
 
+def rows_matching(df: pd.DataFrame, where: dict | None) -> pd.DataFrame:
+    for column, value in (where or {}).items():
+        df = df[df[column] == value]
+    return df
+
+
+def quarter_of(months: pd.Series) -> pd.Series:
+    """'2026-09' -> '2026Q3' (calendar quarters, the same format as the SEC table)."""
+    quarters = pd.PeriodIndex(months.astype(str), freq="M").asfreq("Q").astype(str)
+    return pd.Series(quarters, index=months.index)
+
+
+def complete_quarters(lookup: dict, table: pd.DataFrame) -> set[str]:
+    """Quarters with all 3 months in the lookup table (after its filter)."""
+    q = lookup["to_quarter"]
+    rows = rows_matching(table, lookup.get("where"))
+    months = pd.Series(rows[q["from"]].unique())
+    counts = quarter_of(months).value_counts() if len(months) else pd.Series(dtype=int)
+    return set(counts[counts == 3].index)
+
+
+def aggregate(lookup: dict, table: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
+    """Months -> calendar quarters, one row per `by` group, only for complete quarters."""
+    q = lookup["to_quarter"]
+    rows = rows_matching(table, lookup.get("where")).copy()
+    rows[q["new"]] = quarter_of(rows[q["from"]])
+    complete = complete_quarters(lookup, table)
+    rows = rows[rows[q["new"]].isin(complete)]
+    by = lookup["by"]
+    parts = []
+    for name, spec in lookup["columns"].items():
+        part = rows_matching(rows, spec.get("where"))
+        if "sum" in spec:
+            parts.append(part.groupby(by)[spec["sum"]].sum(min_count=1).rename(name))
+        else:                                      # one value per month, then the mean
+            monthly = part.drop_duplicates(by + [q["from"]])
+            parts.append(monthly.groupby(by)[spec["mean_of_months"]].mean().rename(name))
+    keys = rows[by].drop_duplicates().set_index(by)
+    out = keys.join(parts, how="left").reset_index()
+    return out, list(lookup["columns"])
+
+
 def prepare_lookup(lookup: dict, table: pd.DataFrame) -> tuple[pd.DataFrame, list[str], dict]:
     """The lookup table reduced to: match columns (named as in the base) + new columns.
     Returns (table, new column names, the one_value_per_match check)."""
+    if "assign" in lookup:                         # a fixed lookup written in the config
+        a = lookup["assign"]
+        out = pd.DataFrame({a["from_column"]: list(a["values"]),
+                            a["new_column"]: [str(v) for v in a["values"].values()]})
+        return out, [a["new_column"]], result(f"one_value_per_match ({lookup['name']})", "pass",
+                                              f"{len(out)} {a['from_column']} values, one answer each")
     base_cols, lookup_cols = list(lookup["match"]), list(lookup["match"].values())
-    if "spread" in lookup:                         # long table -> one column per name
+    if "by" in lookup:                             # add months up into quarters
+        out, new = aggregate(lookup, table)
+        repeated = int(out.duplicated(lookup_cols).sum())
+        out = out.rename(columns=dict(zip(lookup_cols, base_cols)))
+    elif "spread" in lookup:                       # long table -> one column per name
         s = lookup["spread"]
         wide = table.pivot_table(index=lookup_cols, columns=s["names"], values=s["values"],
                                  aggfunc="count").reset_index()
@@ -89,15 +141,49 @@ def needed_rows(lookup: dict, table: pd.DataFrame, base: pd.DataFrame) -> pd.Dat
     return table.merge(keys, on=list(keys.columns), how="inner")
 
 
+def spread_base(base: pd.DataFrame, spec: dict) -> tuple[pd.DataFrame, dict]:
+    """A long base (one row per metric) -> one row per index, one column per metric."""
+    repeated = int(base.duplicated(spec["index"] + [spec["names"]]).sum())
+    wide = base.pivot_table(index=spec["index"], columns=spec["names"], values=spec["values"],
+                            aggfunc="first").reset_index()
+    wide.columns.name = None
+    check = (result("one_value_per_match (base)", "fail",
+                    f"{repeated} {' + '.join(spec['index'])} + {spec['names']} repeated")
+             if repeated else
+             result("one_value_per_match (base)", "pass",
+                    f"{len(base):,} rows became {len(wide):,} rows, one per {' + '.join(spec['index'])}"))
+    return wide, check
+
+
+def base_total(long: pd.DataFrame, cfg: dict, col: str) -> float:
+    """A total as it was in the base table, before any reshaping."""
+    spec = cfg.get("base_spread")
+    if spec:
+        return long.loc[long[spec["names"]] == col, spec["values"]].sum()
+    return long[col].sum()
+
+
 def join(base: pd.DataFrame, cfg: dict, tables: dict[str, pd.DataFrame]) -> tuple[pd.DataFrame, list[dict]]:
     results = []
+    long = base
+    if "base_spread" in cfg:
+        base, check = spread_base(long, cfg["base_spread"])
+        results.append(check)
+        if check["status"] == "fail":
+            return base, results
     df = base.copy()
     for lookup in cfg["lookups"]:
-        table, new, check = prepare_lookup(lookup, needed_rows(lookup, tables[lookup["from"]], df))
+        source = tables.get(lookup.get("from"))
+        if "by" in lookup:
+            table, new, check = prepare_lookup(lookup, source)
+        elif "assign" in lookup:
+            table, new, check = prepare_lookup(lookup, None)
+        else:
+            table, new, check = prepare_lookup(lookup, needed_rows(lookup, source, df))
         results.append(check)
         if check["status"] == "fail":
             return df, results                        # merging would multiply rows
-        match = list(lookup["match"])
+        match = list(lookup["match"]) if "match" in lookup else [lookup["assign"]["from_column"]]
         df = df.merge(table, on=match, how="left")
         unmatched = df[new].isna().all(axis=1)
         if lookup.get("every_row_must_match"):
@@ -107,6 +193,30 @@ def join(base: pd.DataFrame, cfg: dict, tables: dict[str, pd.DataFrame]) -> tupl
                                      f"{examples(df[unmatched], match)}")
                 if unmatched.any() else
                 result(name, "pass", f"all {len(df):,} rows found their {lookup['name']}"))
+        if "by" in lookup:
+            complete = complete_quarters(lookup, source)
+            qcol = lookup["to_quarter"]["new"]
+            df[lookup["flag"]] = df[qcol].isin(complete)
+            rows = rows_matching(source, lookup.get("where"))
+            in_complete = quarter_of(rows[lookup["to_quarter"]["from"]]).isin(complete).to_numpy()
+            for name, spec in lookup["columns"].items():
+                if "sum" not in spec:
+                    continue
+                part = rows_matching(rows[in_complete], spec.get("where"))
+                group = lookup["by"][0]                    # e.g. hs6: only the products joined
+                used = df[group].unique()
+                before = part[part[group].isin(used)][spec["sum"]].sum()
+                after = table[table[group].isin(used)][name].sum()
+                label = f"quarters_add_up_to_months ({name})"
+                results.append(
+                    result(label, "pass", f"{before:,.0f} in the months = {after:,.0f} in the quarters "
+                                          f"({len(complete)} complete quarters)")
+                    if abs(before - after) < 0.5 else
+                    result(label, "fail", f"{before:,.0f} in the months, {after:,.0f} in the quarters"))
+            missing = sorted(set(df.loc[~df[lookup["flag"]], qcol]))
+            results.append(result(f"incomplete_quarters_left_empty ({lookup['name']})", "pass",
+                                  f"{len(missing)} quarter(s) without all 3 months are flagged and "
+                                  f"left empty: {', '.join(missing) or 'none'}"))
         if "applies_when" in lookup:
             rule = lookup["applies_when"]
             applies = df[rule["column"]].astype(str).str.startswith(str(rule["starts_with"]))
@@ -125,11 +235,11 @@ def join(base: pd.DataFrame, cfg: dict, tables: dict[str, pd.DataFrame]) -> tupl
                                      f"have values ({df.loc[applies, match[0]].nunique()} "
                                      f"{match[0]} values)" if applies.any() else "no rows where it applies"))
     results.append(
-        result("rows_unchanged", "pass", f"{len(df):,} rows before and after")
+        result("rows_unchanged", "pass", f"{len(df):,} rows before and after the lookups")
         if len(df) == len(base) else
         result("rows_unchanged", "fail", f"{len(base):,} rows before, {len(df):,} after"))
     for col in cfg.get("totals", []):
-        before, after = base[col].sum(), df[col].sum()
+        before, after = base_total(long, cfg, col), df[col].sum()
         results.append(
             result(f"totals_unchanged ({col})", "pass", f"{before:,.0f} before and after")
             if before == after else
@@ -151,11 +261,14 @@ def main() -> None:
     if len(sys.argv) != 2:
         raise SystemExit("Usage: python src/join.py <join name>   (a file in joins/)")
     cfg = load_join(sys.argv[1])
-    needed = [cfg["base"]] + [lk["from"] for lk in cfg["lookups"]]
-    missing = [n for n in needed if not (CLEAN_DIR / f"{n}.parquet").exists()]
+    where = {cfg["base"]: CLEAN_DIR}
+    where.update({lk["from"]: JOINED_DIR if lk.get("folder") == "joined" else CLEAN_DIR
+                  for lk in cfg["lookups"] if "from" in lk})
+    missing = [n for n, folder in where.items() if not (folder / f"{n}.parquet").exists()]
     if missing:
-        raise SystemExit(f"Clean these first: " + ", ".join(f"python src/clean.py {n}" for n in missing))
-    tables = {n: pd.read_parquet(CLEAN_DIR / f"{n}.parquet") for n in needed}
+        raise SystemExit("Build these first: " + ", ".join(
+            f"python src/{'join' if where[n] == JOINED_DIR else 'clean'}.py {n}" for n in missing))
+    tables = {n: pd.read_parquet(folder / f"{n}.parquet") for n, folder in where.items()}
     print(f"Joining {cfg['name']}: base {cfg['base']} ({len(tables[cfg['base']]):,} rows)\n")
     df, results = join(tables[cfg["base"]], cfg, tables)
     for r in results:
@@ -170,10 +283,13 @@ def main() -> None:
     df.to_parquet(JOINED_DIR / f"{out}.parquet", index=False)
     print(f"\nWrote {len(df):,} joined rows to data/joined/{out}.parquet")
     # A small copy to open in Numbers or Excel: the latest month only
-    date = next((lk["match"] for lk in cfg["lookups"] if "month" in lk["match"]), None)
-    if date:
+    date = next((lk["match"] for lk in cfg["lookups"] if "month" in lk.get("match", {})), None)
+    EXPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    if not date:                                   # small table: the whole of it
+        df.to_csv(EXPORTS_DIR / f"{out}.csv", index=False)
+        print(f"A copy to look at: data/exports/{out}.csv")
+    else:
         latest = df["month"].max()
-        EXPORTS_DIR.mkdir(parents=True, exist_ok=True)
         df[df["month"] == latest].to_csv(EXPORTS_DIR / f"{out}_{latest}.csv", index=False)
         print(f"A copy of {latest} to look at: data/exports/{out}_{latest}.csv")
 

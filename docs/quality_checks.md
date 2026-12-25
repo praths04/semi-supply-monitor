@@ -278,7 +278,9 @@ tables with the real join config (`joins/trade_capacity.yaml`).
 | every_row_matched | A product with no industry |
 | covers_periods | A month where the Fed applies but has no numbers |
 | rows_unchanged | Rows gained or lost by the join |
-| totals_unchanged | Trade dollars changed by the join |
+| totals_unchanged | Trade dollars (or company figures) changed by the join |
+| quarters_add_up_to_months | Quarterly trade doesn't equal the sum of its months |
+| incomplete_quarters_left_empty | Lists quarters without all 3 months (flagged, never filled) |
 
 ### SEC onboarding tests (`tests/test_sec_rounds.py`)
 
@@ -298,6 +300,23 @@ to Claude.
 | Cancel writes nothing | |
 | Round two reviews the rules on the quarters built with the approved labels | Round 1 is kept; span each_series comes from the person's setting |
 | (setup) The tests use the SEC config as it was before onboarding | Found Dec 24: once the real rules were approved, tests that read the live config broke |
+
+### Company join tests (`tests/test_join_quarters.py`)
+
+The second join: one row per company-quarter, next to its product's market trade flows
+added up from months. Tiny made-up tables with the real config (`joins/company_market.yaml`).
+
+| Test | What it proves |
+|---|---|
+| One row per company-quarter, a column per metric | 3 metric rows become 1 row |
+| **Months are added up into quarters, counting only "all" origins** | Exports aren't double-counted (U.S.-made + re-exported rows are left out) |
+| Fed utilization is the average of the three months, where it applies | None for equipment |
+| Companies sharing a product get the same market | Applied Materials and KLA |
+| **A quarter with fewer than three months is flagged and left empty** | One month never passes for a quarter |
+| A company without a product stops the join | |
+| A metric reported twice for one quarter stops the join | |
+| Totals and quarter sums are checked | |
+| The company-to-product lookup matches the one used to label trade | The two copies can't drift apart |
 
 ### Review tool tests (`tests/test_review_changes.py`)
 

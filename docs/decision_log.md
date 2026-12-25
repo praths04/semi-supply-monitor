@@ -156,3 +156,17 @@ the tool (marked "made in discussion"). Entries are never edited.
   seen, this warning is how we find out, before that company's numbers silently drop out of
   the monthly report.
 
+## 2026-12-24: joins / the order of work, and the company join (made in discussion)
+
+- Order: (1) the company join, written by hand, becoming answer key #2; (2) the join
+  proposer: Claude proposes joins from metadata and is graded on BOTH hand-written joins
+  (a two-question exam instead of one); (3) KPIs and the monthly report. This keeps the
+  original plan (the assistant helps with joins) and makes its test stronger.
+- The company join: one row per company per calendar quarter; monthly trade added up into
+  quarters, only for quarters with all 3 months; origin "all" only; imports and exports as
+  separate columns; Fed utilization as the 3-month average where it applies.
+- Company -> product: the existing lookup, moved into joins/company_market.yaml by ticker;
+  a test keeps it in line with src/config.py.
+- The trade columns are named market_* and documented as the company's market, not its own
+  shipments (public data can't separate them; a company would add its own).
+

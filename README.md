@@ -100,6 +100,7 @@ sources/                      one config file per source
   concordance.yaml            product code -> industry table
 joins/
   trade_capacity.yaml         Census trade + industry + Fed capacity
+  company_market.yaml         company filings + their product's market flows
 src/
   pull.py                     pull any source, save a dated snapshot
   clean.py                    clean any source, running its checks
@@ -149,7 +150,9 @@ keeps every base row and only adds columns. Each run checks for the classic join
 (rows multiplied or lost, totals changed, rows that found no match) and writes nothing if
 one fails. Careful when adding up Census exports: each export comes as *all origins*,
 *U.S.-made* and *re-exported*, and all = U.S.-made + re-exported, so totals must use
-`origin == "all"` only.
+`origin == "all"` only. The company join puts each company next to its product's
+**market** flows: every company's shipments of that product across the U.S. border, not the
+company's own (hence `market_imports_usd`, never `micron_imports`).
 
 ## Human review of changes the pipeline can't judge
 
@@ -182,6 +185,7 @@ python src/pull.py census_trade               # download and save a dated snapsh
 python src/clean.py census_trade              # checks + clean table
 python src/compare_snapshots.py census_trade  # what changed since the previous pull
 python src/join.py trade_capacity              # trade + industry + Fed, with join checks
+python src/join.py company_market              # company quarters + market trade (after the one above)
 python src/pull.py fed_capacity               # same commands work for every source
 python src/review_changes.py fed_capacity     # only when a pull says a change needs review
 python -m pytest tests/                       # unit tests
@@ -200,6 +204,8 @@ python -m pytest tests/                       # unit tests
 - [x] SEC company filings: 3 metrics x 6 companies, quarterly, with rules proposed by the onboarding assistant and approved by a person in two rounds (labels, then the rest); figures checked against Micron's own announcement
 - [x] Concordance (product code → industry), the official answer key for joins: tested on the real 2026 file (checks pass; one expected warning for broad codes outside our products)
 - [x] Join 1, trade + capacity: every Census row gets its industry and, for chip-industry products, the Fed's utilization for that month; checks for lost or duplicated rows and unchanged totals
+- [x] Join 2, company + market: each company's quarterly inventory, revenue and cost of goods next to the U.S. trade flows of its product (months added up into quarters; incomplete quarters left empty)
+- [ ] Join proposer: Claude proposes joins from metadata, graded on both hand-written joins (next)
 - [x] Onboarding assistant: profile a source (metadata only) → AI proposes config → person approves → decision log
   - [x] Step 1, profiler: metadata-only profile, with a privacy test that fails if any data value appears
   - [x] Step 2, proposer: Claude proposes each data rule with a reason and confidence; Python flags impossible proposals; every run saved with its cost (tested with a fake Claude)
