@@ -31,7 +31,7 @@ from datetime import datetime, timezone
 
 from adapters import load_adapter
 from config import load_source
-from profiler import RUNS_DIR, profile, table_to_profile
+from profiler import RUNS_DIR, profile, profile_stage, table_to_profile
 
 MODEL = "claude-sonnet-5-5"
 # Price per million tokens, from https://platform.claude.com/docs/models/sonnet-5-5/overview
@@ -72,6 +72,17 @@ CHECK_NOTES = {
 }
 UNIVERSAL_CHECKS = ["no_duplicate_records", "countries_add_up_to_total", "complete_coverage",
                     "missing_months_filled", "no_missing_values", "values_in_range"]
+
+
+# ---------- Which round ----------
+
+def round_of(cfg: dict) -> str:
+    """Most sources are onboarded in one round. A source whose field names must first be
+    mapped to metrics (SEC: profile.labels_to_map) takes two: "labels" while its config has
+    no metrics yet, then "rules" on the table built with the approved labels."""
+    if cfg.get("profile", {}).get("labels_to_map") and "metrics" not in cfg:
+        return "labels"
+    return "rules"
 
 
 # ---------- What Claude is given ----------
@@ -167,7 +178,53 @@ Rules to propose:
 Use only column names that appear in the profile."""
 
 
+LABEL_INSTRUCTIONS = """You are helping onboard a new data source into a data pipeline that monitors
+semiconductor supply risk. The source is company filings. You are given a metadata-only
+profile of the downloaded data: column names, types, % empty, distinct counts and "shapes"
+(each digit shown as 9, each letter as A or a). You never see data values. One column, marked
+"labels_to_map", holds the field names (labels) companies use in their filings; its distinct
+entries are listed.
+
+Map those labels to the metrics below. For every metric give:
+- kind: "instant" (a balance at a point in time) or "duration" (a flow over a period)
+- labels_in_order: the labels that mean the SAME number as the metric, in priority order
+  (the first wins when a company reports several for the same period). Different companies
+  use different labels for the same number. Do not list a label that is only a part of the
+  metric, a related item (e.g. a tax or a change in the number) or a different measure.
+Put every other label in ignore_labels. Every label must appear exactly once: under one
+metric or in ignore_labels.
+
+For each answer give a short reason that refers to the label names, and your confidence
+(high, medium or low). A person approves every mapping, and low confidence tells them where
+to look."""
+
+
+def label_schema(wanted: dict) -> dict:
+    metric = {"type": "object",
+              "properties": {"metric": {"type": "string", "enum": sorted(wanted)},
+                             "kind": {"type": "string", "enum": ["instant", "duration"]},
+                             "labels_in_order": {"type": "array", "items": {"type": "string"}}},
+              "required": ["metric", "kind", "labels_in_order"], "additionalProperties": False}
+    rules = {"metric_mapping": field({"type": "array", "items": metric}),
+             "ignore_labels": field({"type": "array", "items": {"type": "string"}})}
+    return {"type": "object", "properties": rules, "required": list(rules),
+            "additionalProperties": False}
+
+
+def build_label_request(prof: dict, cfg: dict) -> dict:
+    wanted = cfg["metrics_wanted"]
+    metrics_text = "\n".join(f"- {name}: {meaning}" for name, meaning in wanted.items())
+    user = (f"{LABEL_INSTRUCTIONS}\n\nMetrics wanted:\n{metrics_text}\n\n"
+            f"Source: {cfg['name']}: {cfg.get('description', '')}\n\n"
+            f"Profile (JSON):\n{json.dumps(prof, indent=1)}")
+    return {"model": MODEL, "max_tokens": MAX_TOKENS,
+            "messages": [{"role": "user", "content": user}],
+            "output_config": {"format": {"type": "json_schema", "schema": label_schema(wanted)}}}
+
+
 def build_request(prof: dict, cfg: dict) -> dict:
+    if round_of(cfg) == "labels":
+        return build_label_request(prof, cfg)
     catalog = check_catalog()
     checks_text = "\n".join(f"- {name}: {note}" for name, note in sorted(catalog.items()))
     user = (f"{INSTRUCTIONS}\n\nAvailable checks:\n{checks_text}\n\n"
@@ -205,6 +262,19 @@ def cost(usage) -> dict:
 
 
 # ---------- Checking the proposal ----------
+
+def label_problems(proposal: dict, prof: dict, wanted: dict) -> list[str]:
+    """For the labels round: every label placed exactly once, every metric mapped."""
+    names = {n for c in prof["columns"] if c.get("labels_to_map") for n in c.get("field_names", [])}
+    placed = [label for m in proposal["metric_mapping"]["value"] for label in m["labels_in_order"]]
+    placed += proposal["ignore_labels"]["value"]
+    found = [f"'{n}' is not a field name in the profile" for n in sorted(set(placed) - names)]
+    found += [f"'{n}' is placed more than once" for n in sorted({n for n in placed if placed.count(n) > 1})]
+    found += [f"'{n}' is neither mapped nor ignored" for n in sorted(names - set(placed))]
+    mapped = {m["metric"] for m in proposal["metric_mapping"]["value"] if m["labels_in_order"]}
+    found += [f"metric '{m}' has no labels" for m in wanted if m not in mapped]
+    return found
+
 
 def problems(proposal: dict, prof: dict, catalog: dict, runnable: set[str]) -> list[str]:
     """Things in the proposal that can't be right, found before a person sees it."""
@@ -266,11 +336,14 @@ def propose(source: str, client=None) -> dict:
     request = build_request(prof, cfg)
     response = call_claude(request, client)
     proposal = read_response(response)
-    run = {"source": cfg["name"], "snapshot": snapshot, "model": MODEL,
-           "profile_stage": cfg.get("profile", {}).get("stage", "raw"),
+    stage = round_of(cfg)
+    found = (label_problems(proposal, prof, cfg["metrics_wanted"]) if stage == "labels"
+             else problems(proposal, prof, check_catalog(), runnable_checks(cfg)))
+    run = {"source": cfg["name"], "snapshot": snapshot, "model": MODEL, "round": stage,
+           "profile_stage": profile_stage(cfg),
            "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
            "request": request, "proposal": proposal,
-           "problems": problems(proposal, prof, check_catalog(), runnable_checks(cfg)), "cost": cost(response.usage)}
+           "problems": found, "cost": cost(response.usage)}
     out_dir = RUNS_DIR / cfg["name"]
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -300,7 +373,8 @@ def main() -> None:
         grade.main()
         return
     run = propose(sys.argv[2])
-    print(f"Proposed data rules for {run['source']} (model {run['model']}):\n")
+    what = "label mapping (round 1 of 2)" if run["round"] == "labels" else "data rules"
+    print(f"Proposed {what} for {run['source']} (model {run['model']}):\n")
     print(readable(run["proposal"], run["problems"], run["cost"]))
     print(f"\nNothing was written to any config. Saved to {run['saved_to']}")
 

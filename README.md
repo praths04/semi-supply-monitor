@@ -95,8 +95,8 @@ reads the config; only what a config can't describe lives in a small **adapter**
 sources/                      one config file per source
   census_trade.yaml           Census trade: fields, key, rules, checks
   fed_capacity.yaml           Federal Reserve capacity (the same pattern)
-  sec_filings.yaml            SEC filings: access settings only (rules to come
-                              from the onboarding assistant)
+  sec_filings.yaml            SEC filings: access settings + rules proposed by
+                              the onboarding assistant, approved by a person
   concordance.yaml            product code -> industry table
 joins/
   trade_capacity.yaml         Census trade + industry + Fed capacity
@@ -197,14 +197,15 @@ python -m pytest tests/                       # unit tests
 - [x] Reusable structure: one config file per source, universal checks, small source adapters (results verified identical before and after)
 - [x] Federal Reserve capacity utilization: second source, added with a config file + adapter; all checks pass on real data
 - [x] Human review of changes the pipeline can't judge (open reviews, evidence, decision log)
-- [ ] SEC company filings: download and quarters step built and tested on real filings (all checks pass with draft rules); the real data rules to be proposed by the onboarding assistant
+- [x] SEC company filings: 3 metrics x 6 companies, quarterly, with rules proposed by the onboarding assistant and approved by a person in two rounds (labels, then the rest); figures checked against Micron's own announcement
 - [x] Concordance (product code → industry), the official answer key for joins: tested on the real 2026 file (checks pass; one expected warning for broad codes outside our products)
 - [x] Join 1, trade + capacity: every Census row gets its industry and, for chip-industry products, the Fed's utilization for that month; checks for lost or duplicated rows and unchanged totals
-- [ ] Onboarding assistant: profile a source (metadata only) → AI proposes config → person approves → decision log
+- [x] Onboarding assistant: profile a source (metadata only) → AI proposes config → person approves → decision log
   - [x] Step 1, profiler: metadata-only profile, with a privacy test that fails if any data value appears
   - [x] Step 2, proposer: Claude proposes each data rule with a reason and confidence; Python flags impossible proposals; every run saved with its cost (tested with a fake Claude)
   - [x] Step 3, review: each rule shown with evidence from the real data (to the person only); approve / edit / reject with reasons; trial run of every check; decision log entry
   - [x] Step 4, grading: 3 proposals each for Census, Fed and the concordance, scored against our hand-written rules; results in docs/assistant_eval.md
+  - [x] Step 5, the real job: SEC's rules proposed in two rounds and approved (decision log, Dec 24)
 - [ ] KPIs, early-warning rules, risk score
 - [ ] Monthly report + detection latency
 - [ ] Scheduled automation (GitHub Actions: monthly run, report delivered by email or GitHub release)

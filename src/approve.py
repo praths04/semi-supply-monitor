@@ -62,10 +62,13 @@ EDIT_HINTS = {
 
 # ---------- Reading the proposal ----------
 
-def latest_proposal(source: str) -> tuple[dict, Path]:
-    files = sorted((RUNS_DIR / source).glob("proposal_*.json"))
+def latest_proposal(source: str, stage: str = "rules") -> tuple[dict, Path]:
+    """The newest proposal for this round (runs before Dec 24 have no round: "rules")."""
+    files = [f for f in sorted((RUNS_DIR / source).glob("proposal_*.json"))
+             if json.loads(f.read_text()).get("round", "rules") == stage]
     if not files:
-        raise SystemExit(f"No proposal for {source} yet. Run: python src/assistant.py propose {source}")
+        raise SystemExit(f"No {stage} proposal for {source} yet. "
+                         f"Run: python src/assistant.py propose {source}")
     return json.loads(files[-1].read_text()), files[-1]
 
 
@@ -109,11 +112,15 @@ def to_config(values: dict) -> dict:
 
 def trial_config(cfg: dict, values: dict) -> dict:
     """The source's config with its data rules replaced by the approved ones."""
-    trial = {k: v for k, v in copy.deepcopy(cfg).items() if k not in RULE_SETTINGS}
+    replaced = [k for k in RULE_SETTINGS
+                if values.get("metric_mapping") or k not in ("metrics", "ignore_labels")]
+    trial = {k: v for k, v in copy.deepcopy(cfg).items() if k not in replaced}
     rules = to_config(values)
     completeness = trial.pop("completeness", {})
     if "completeness" in rules:
         trial["completeness"] = {**completeness, **rules.pop("completeness")}
+        if "completeness_span" in trial:
+            trial["completeness"].setdefault("span", trial["completeness_span"])
     trial.update(rules)
     return trial
 
@@ -379,13 +386,16 @@ def show_value(v) -> str:
 
 def review(source: str, runnable: set[str], ask=input, say=print, now=None) -> dict | None:
     cfg = load_source(source)
+    from assistant import round_of
+    if round_of(cfg) == "labels":
+        return review_labels(source, cfg, ask, say, now)
     run, proposal_file = latest_proposal(source)
     proposal = run["proposal"]
     df, _ = table_to_profile(cfg)
     raw = pd.read_parquet(list_snapshots(source)[-1] / "data.parquet")
     values = {r: copy.deepcopy(proposal[r]["value"]) for r in RULES}
     decisions, shown = {}, {}
-    maps_labels = bool(cfg.get("profile", {}).get("labels_to_map"))
+    maps_labels = False          # a label mapping is reviewed in its own round (review_labels)
 
     say(f"Reviewing Claude's proposed data rules for {source} ({proposal_file.name}).")
     say("The evidence is computed from the real data and shown only to you.\n")
@@ -439,7 +449,7 @@ def review(source: str, runnable: set[str], ask=input, say=print, now=None) -> d
 
     for rule in RULES:
         if rule in ("metric_mapping", "ignore_labels") and not maps_labels:
-            decisions[rule] = {"decision": "not applicable", "note": "no labels to map"}
+            decisions[rule] = {"decision": "not applicable", "note": "no labels to map in this round"}
             continue
         decide(rule)
         say("")
@@ -472,3 +482,238 @@ def review(source: str, runnable: set[str], ask=input, say=print, now=None) -> d
                           results, now or datetime.now().astimezone())
             say(f"\nSaved to {record['saved_to']}. Decision log updated.")
             return record
+
+
+# ---------- Round 1 for a source with labels to map (SEC) ----------
+
+def label_usage(raw: pd.DataFrame, col: str) -> dict:
+    """label -> (companies, first period end, last period end, values)."""
+    out = {}
+    for label, g in raw.groupby(col):
+        out[label] = (sorted(g["ticker"].unique()), str(g["end"].min())[:7],
+                      str(g["end"].max())[:7], len(g))
+    return out
+
+
+def metric_evidence(metric: dict, raw: pd.DataFrame, cfg: dict, col: str) -> list[str]:
+    """Who reports each label, which companies the metric covers, and whether two labels
+    agree where a company reported both (computed here, shown only to the reviewer)."""
+    from adapters.sec import label_agreement, latest_versions
+    usage = label_usage(raw, col)
+    labels = metric["labels_in_order"]
+    lines = []
+    for i, label in enumerate(labels, 1):
+        who, first, last, n = usage.get(label, ([], "-", "-", 0))
+        lines.append(f"{i}. {label}: {', '.join(who) or 'no company'} ({first} to {last}, {n} values)")
+    covered = sorted({t for label in labels for t in usage.get(label, ([],))[0]})
+    missing = sorted(set(cfg["companies"]) - set(covered))
+    lines.append(f"covers {len(covered)} of {len(cfg['companies'])} companies"
+                 + (f"; NO DATA for {', '.join(missing)}" if missing else ""))
+    tolerance = cfg.get("label_agreement_tolerance_pct", 0.5)
+    for a_i, a in enumerate(labels):
+        for b in labels[a_i + 1:]:
+            for ticker, facts in raw[raw[col].isin([a, b])].groupby("ticker"):
+                if facts[col].nunique() < 2:
+                    continue
+                both, agree = label_agreement(latest_versions(facts), a, b, tolerance)
+                if both:
+                    lines.append(f"{ticker} reported both {a} and {b} for {both} period(s): "
+                                 f"they agree within {tolerance}% in {agree}")
+    return lines
+
+
+def parse_metric_edit(text: str, kind: str, known: set[str]) -> dict:
+    """'duration: A, B' or just 'A, B' (kind unchanged)."""
+    if ":" in text and text.split(":", 1)[0].strip() in ("instant", "duration"):
+        kind, text = (t.strip() for t in text.split(":", 1))
+    labels = [t.strip() for t in text.split(",") if t.strip()]
+    bad = [label for label in labels if label not in known]
+    if bad:
+        raise ValueError(f"not field names in this data: {bad}")
+    if not labels:
+        raise ValueError("a metric needs at least one label")
+    return {"kind": kind, "labels_in_order": labels}
+
+
+def label_trial(cfg: dict, metrics: list[dict], ignore: list[str], raw: pd.DataFrame):
+    """Build the quarters with these labels and run the label checks. Nothing is written."""
+    from adapters import sec
+    trial = {**copy.deepcopy(cfg),
+             "metrics": {m["metric"]: {"kind": m["kind"], "labels": m["labels_in_order"]}
+                         for m in metrics},
+             "ignore_labels": ignore}
+    try:
+        quarters = sec.prepare(raw, trial)
+    except (Exception, SystemExit) as e:
+        return None, [{"check": "building quarters", "status": "fail", "detail": str(e)}]
+    return quarters, [fn(quarters, trial) for fn in sec.CHECKS.values()]
+
+
+def quarters_summary(quarters: pd.DataFrame) -> list[str]:
+    lines = []
+    for (metric, ticker), g in quarters.groupby(["metric", "ticker"]):
+        calc = int(g["is_calculated"].sum()) if "is_calculated" in g else 0
+        lines.append(f"{metric:<10}{ticker:<6}{len(g):>3} quarters, {g['calendar_quarter'].min()} "
+                     f"to {g['calendar_quarter'].max()}" + (f" ({calc} calculated Q4s)" if calc else ""))
+    return lines
+
+
+def label_rules_text(metrics: list[dict], ignore: list[str], decisions: dict, meta: dict) -> str:
+    def note(d):
+        text = f"AI-proposed, {d['decision']} by {REVIEWER}"
+        return text + (f": {d['reason']}" if d["decision"] != "approved" else "")
+    lines = [f"# ---------- Data rules, round 1 of 2: label mapping. Proposed by the onboarding "
+             f"assistant ({meta['model']}), reviewed by {REVIEWER} on {meta['date']} ----------",
+             f"# Proposal: {meta['proposal_file']}. Review record: {meta['review_file']}",
+             "metrics:"]
+    for m in metrics:
+        lines.append(f"  # {m['metric']}: {note(decisions['metric_mapping.' + m['metric']])}")
+        lines.append(f"  {m['metric']}: " + yaml.safe_dump(
+            {"kind": m["kind"], "labels": m["labels_in_order"]},
+            default_flow_style=True, width=1000).strip())
+    lines.append(f"# ignore_labels: {note(decisions['ignore_labels'])}")
+    lines.append("ignore_labels:")
+    lines += [f"  - {label}" for label in ignore]
+    return "\n".join(lines) + "\n"
+
+
+def review_labels(source: str, cfg: dict, ask=input, say=print, now=None) -> dict | None:
+    run, proposal_file = latest_proposal(source, "labels")
+    proposal = run["proposal"]
+    raw = pd.read_parquet(list_snapshots(source)[-1] / "data.parquet")
+    col = cfg["profile"]["labels_to_map"]
+    known = set(raw[col].unique())
+    metrics = copy.deepcopy(proposal["metric_mapping"]["value"])
+    ignore = list(proposal["ignore_labels"]["value"])
+    decisions, shown = {}, {}
+
+    say(f"Round 1 of 2 for {source}: which labels mean which metric ({proposal_file.name}).")
+    say("The evidence is computed from the real filings and shown only to you.\n")
+    if run.get("problems"):
+        say("Problems Python found in the proposal:")
+        say("\n".join(f"  - {p}" for p in run["problems"]) + "\n")
+    say(f"Claude, for the whole mapping: confidence {proposal['metric_mapping']['confidence']}. "
+        f"{proposal['metric_mapping']['reason']}\n")
+
+    def need_reason(prompt):
+        reason = ""
+        while not reason:
+            reason = ask(prompt).strip()
+        return reason
+
+    def decide_metric(m: dict) -> None:
+        key = f"metric_mapping.{m['metric']}"
+        say(f"--- {m['metric']} ({cfg['metrics_wanted'][m['metric']]}) ---")
+        say(f"  Claude:   kind {m['kind']}; labels in order: {', '.join(m['labels_in_order'])}")
+        lines = metric_evidence(m, raw, cfg, col)
+        shown[key] = lines
+        say("  Evidence: " + "\n            ".join(lines))
+        while True:
+            choice = ask("  [a]pprove  [e]dit > ").strip().lower()
+            if choice == "a":
+                decisions[key] = {"decision": "approved",
+                                  "note": ask("  Note (optional, Enter to skip): ").strip()}
+                return
+            if choice == "e":
+                try:
+                    new = parse_metric_edit(ask("  New labels, in order (e.g.  duration: A, B  "
+                                                "or just  A, B ): "), m["kind"], known)
+                except ValueError as e:
+                    say(f"  Not saved: {e}")
+                    continue
+                before = {"kind": m["kind"], "labels_in_order": list(m["labels_in_order"])}
+                m.update(new)
+                decisions[key] = {"decision": "edited", "claude_value": before,
+                                  "reason": need_reason("  Reason for the change (required): ")}
+                say("  Evidence for your labels: " + "\n            ".join(metric_evidence(m, raw, cfg, col)))
+                return
+            say("  Type a or e.")
+
+    def decide_ignore() -> None:
+        nonlocal ignore
+        usage = label_usage(raw, col)
+        mapped = {label for m in metrics for label in m["labels_in_order"]}
+        say("--- ignore_labels ---")
+        say(f"  Claude:   confidence {proposal['ignore_labels']['confidence']}. "
+            f"{proposal['ignore_labels']['reason']}")
+        lines = [f"{label}: {', '.join(usage.get(label, ([],))[0])}" for label in ignore]
+        neither = sorted(known - mapped - set(ignore))
+        if neither:
+            lines.append(f"NEITHER MAPPED NOR IGNORED: {', '.join(neither)}")
+        shown["ignore_labels"] = lines
+        say("  Ignored:  " + "\n            ".join(lines))
+        while True:
+            choice = ask("  [a]pprove  [e]dit > ").strip().lower()
+            if choice == "a":
+                decisions["ignore_labels"] = {"decision": "approved",
+                                              "note": ask("  Note (optional, Enter to skip): ").strip()}
+                return
+            if choice == "e":
+                new = [t.strip() for t in ask("  The full ignore list, separated by commas: ").split(",")
+                       if t.strip()]
+                bad = [label for label in new if label not in known]
+                if bad:
+                    say(f"  Not saved: not field names in this data: {bad}")
+                    continue
+                decisions["ignore_labels"] = {"decision": "edited", "claude_value": list(ignore),
+                                              "reason": need_reason("  Reason for the change (required): ")}
+                ignore = new
+                return
+            say("  Type a or e.")
+
+    for m in metrics:
+        decide_metric(m)
+        say("")
+    decide_ignore()
+    say("")
+
+    rerun = True
+    while True:
+        if rerun:
+            quarters, results = label_trial(cfg, metrics, ignore, raw)
+            say("--- Trial run: quarters built with these labels, and the label checks ---")
+            if quarters is not None:
+                say("  " + "\n  ".join(quarters_summary(quarters)))
+            for r in results:
+                say(f"  [{r['status'].upper()}] {r['check']}: {r['detail']}")
+            rerun = False
+        choice = ask("\n  [s]ave  [e]dit again  [c]ancel > ").strip().lower()
+        if choice == "c":
+            say("Cancelled. Nothing was saved.")
+            return None
+        if choice == "e":
+            which = ask(f"  Which? ({', '.join(m['metric'] for m in metrics)}, ignore_labels) ").strip()
+            target = next((m for m in metrics if m["metric"] == which), None)
+            if target:
+                decide_metric(target)
+                rerun = True
+            elif which == "ignore_labels":
+                decide_ignore()
+                rerun = True
+            else:
+                say(f"  '{which}' is not one of them.")
+            continue
+        if choice != "s":
+            say("  Type s, e or c.")
+            continue
+        now = now or datetime.now().astimezone()
+        stamp = now.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        out_dir = RUNS_DIR / source
+        out_dir.mkdir(parents=True, exist_ok=True)
+        review_file = out_dir / f"review_{stamp}.json"
+        target_file = SOURCES_DIR / f"{source}.yaml"
+        meta = {"model": run["model"], "date": now.strftime("%Y-%m-%d"),
+                "proposal_file": proposal_file.name, "review_file": review_file.name,
+                "saved_to": str(target_file.relative_to(PROJECT_ROOT))}
+        with target_file.open("a") as f:
+            f.write("\n" + label_rules_text(metrics, ignore, decisions, meta))
+        record = {"source": source, "round": "labels", "reviewer": REVIEWER,
+                  "at": now.isoformat(timespec="seconds"), "proposal_file": proposal_file.name,
+                  "decisions": decisions, "approved_metrics": metrics, "approved_ignore": ignore,
+                  "evidence_shown": shown, "trial_run": results, "saved_to": meta["saved_to"]}
+        review_file.write_text(json.dumps(record, indent=2, default=str))
+        with DECISION_LOG.open("a") as f:
+            f.write("\n" + log_entry(f"{source} round 1 (label mapping)", decisions, results, meta))
+        say(f"\nSaved to {meta['saved_to']}. Decision log updated.")
+        say(f"Next, round 2: python src/assistant.py propose {source}")
+        return record

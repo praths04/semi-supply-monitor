@@ -38,6 +38,10 @@ def load_source(name: str) -> dict:
         raise SystemExit(f"No config for source '{name}'. Available: {available}")
     cfg = yaml.safe_load(path.read_text())
 
+    # completeness_span can be set by a person apart from the completeness rules (SEC)
+    if "completeness_span" in cfg and "completeness" in cfg:
+        cfg["completeness"].setdefault("span", cfg["completeness_span"])
+
     # "hs6: products" in completeness means "every product code listed in this file"
     expected = cfg.get("completeness", {}).get("expected", {})
     for column, values in expected.items():

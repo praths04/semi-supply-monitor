@@ -77,7 +77,11 @@ def test_request_ignores_our_hand_written_rules(source):
     change what is sent at all, which proves none of it reaches Claude."""
     cfg = load_source(source)
     prof = profile(table(), cfg)
-    stripped = {k: cfg[k] for k in ("name", "description", "adapter")}
+    import approve
+    # An approved label mapping (SEC round 1) stays: it decides which table is profiled
+    # in round 2. Everything else that is a rule goes.
+    rules = [k for k in approve.RULE_SETTINGS if k not in ("metrics", "ignore_labels")]
+    stripped = {k: v for k, v in cfg.items() if k not in rules + ["completeness"]}
     assert assistant.build_request(prof, cfg) == assistant.build_request(prof, stripped)
 
 

@@ -280,6 +280,25 @@ tables with the real join config (`joins/trade_capacity.yaml`).
 | rows_unchanged | Rows gained or lost by the join |
 | totals_unchanged | Trade dollars changed by the join |
 
+### SEC onboarding tests (`tests/test_sec_rounds.py`)
+
+SEC is onboarded in two rounds: round 1 maps labels to metrics, round 2 reviews the other
+rules on the quarters built with those labels. Made-up filings, scripted answers, no call
+to Claude.
+
+| Test | What it proves |
+|---|---|
+| SEC starts in the labels round and moves on once labels are approved | Round 2 profiles the quarters table, not the raw filings |
+| The label request asks only for the mapping and sends no values | Field names and the metrics wanted; no numbers or dates |
+| Label problems are found before the review | Unknown, placed twice, neither mapped nor ignored, a metric with no labels |
+| Approving the labels writes them into the config | Each marked "AI-proposed, approved by reviewer"; access settings kept |
+| **The evidence shows agreement and companies with no data** | "MU reported both labels for 1 period: they agree"; "NO DATA for ADI, ..." |
+| **Two labels that disagree fail the trial run** | labels_agree catches it before anything is saved |
+| An edited metric needs known labels and a reason | |
+| Cancel writes nothing | |
+| Round two reviews the rules on the quarters built with the approved labels | Round 1 is kept; span each_series comes from the person's setting |
+| (setup) The tests use the SEC config as it was before onboarding | Found Dec 24: once the real rules were approved, tests that read the live config broke |
+
 ### Review tool tests (`tests/test_review_changes.py`)
 
 Each test builds two fake pulls in a temporary folder; the real project is never touched.
@@ -316,3 +335,4 @@ every check with the same result, and the same revision comparison (106,870 unch
 |---|---|---|---|
 | Nov 2026 | `countries_add_up_to_total` | 648 import groups failed: imports have no origin split, and pandas drops rows with an empty grouping value, so their countries vanished from the sum | Imports labeled origin "all"; regression test added |
 | Nov 2026 | `labels_match_census` | 2,590 rows disagreed: Census labels the overall total DET, and our rule assumed it was a group | Rule corrected; no data was affected |
+| 2026-12-24 | Unit tests + first real SEC clean | Once SEC's rules were approved, 9 tests that read the live config broke; and the first clean passed all 8 checks but couldn't write the table (parquet can't store the checks' working notes) | Tests now use the config as it was before onboarding; clean drops the working notes before writing; a test writes a clean SEC table |

@@ -61,6 +61,15 @@ def clean(raw: pd.DataFrame, cfg: dict) -> tuple[pd.DataFrame, list[dict]]:
     return kept, [results[name] for name in cfg["checks"]]
 
 
+def save_table(df: pd.DataFrame, path: Path) -> None:
+    """Write a clean table. df.attrs holds working notes for the checks (e.g. SEC's
+    nine-month comparisons); they are already in the checks report and are not part of the
+    table, so they are dropped (found Dec 24: parquet can't store them)."""
+    df = df.copy()
+    df.attrs = {}
+    df.to_parquet(path, index=False)
+
+
 def write_readable_report(source: str, snapshot: str, results: list[dict], path: Path) -> None:
     """The check results as a short readable page. What each check means is in
     docs/quality_checks.md."""
@@ -114,7 +123,7 @@ def main() -> None:
         sys.exit(1)
 
     out = CLEAN_DIR / f"{source}.parquet"
-    clean_df.to_parquet(out, index=False)
+    save_table(clean_df, out)
     print(f"\nWrote {len(clean_df):,} clean rows to {out}")
     print_open_reviews(source)
 

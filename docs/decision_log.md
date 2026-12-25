@@ -119,3 +119,40 @@ the tool (marked "made in discussion"). Entries are never edited.
   person.
 - Export totals must use origin == "all" (noted in the README).
 
+## 2026-12-24: SEC / onboarding in two rounds, and the settings a person decides (made in discussion)
+
+- Round 1: Claude sees the downloaded field names (no values) and proposes which mean
+  inventory, revenue and cost of goods sold, in priority order, and which to ignore. The
+  person reviews one metric at a time, with evidence from the real filings (who reports
+  each label, which companies a metric covers, whether two labels agree where a company
+  reported both), then a trial run of the label checks.
+- Round 2: the usual review of the other rules, on the quarters built with the approved
+  labels (including Q4 = full year minus the first 9 months, marked calculated).
+- Decided by a person, not proposed: the metrics wanted; two labels agree within 0.5% (a
+  starting point, to revisit with evidence from real filings); a Q4 across two labels needs
+  at least 2 earlier quarters of agreement; a company's series counts from its own first
+  quarter (completeness_span: each_series).
+- frequency moved out of the SEC access settings: it is a rule, proposed in round 2.
+
+
+## 2026-12-24: sec_filings round 1 (label mapping) / data rules reviewed (onboarding assistant)
+
+- Proposed by claude-sonnet-5-5 from a metadata-only profile; reviewed by reviewer.
+- 4 approved, 0 edited, 0 rejected.
+- Trial run: 4 of 4 checks passed.
+- Saved to: sources/sec_filings.yaml
+
+## 2026-12-24: sec_filings / data rules reviewed (onboarding assistant)
+
+- Proposed by claude-sonnet-5-5 from a metadata-only profile; reviewed by reviewer.
+- 9 approved, 0 edited, 0 rejected.
+- Trial run: 7 of 7 checks passed.
+- Saved to: sources/sec_filings.yaml
+
+## 2026-12-24: SEC / no_new_labels added to the approved checks (made in discussion)
+
+- The assistant's round-2 proposal (approved) left out no_new_labels. Added by the reviewer:
+  today every label is mapped or ignored, but if a company switches to a label we have never
+  seen, this warning is how we find out, before that company's numbers silently drop out of
+  the monthly report.
+

@@ -196,3 +196,18 @@ Small, lumpy products also need a minimum value threshold before an early-warnin
 - 1,563 concordance codes outside our products point to more than one industry; the join
   only checks the codes it uses.
 
+## SEC onboarded with its approved rules (Dec 24, 2026)
+
+- 3 metrics (inventory, revenue, cost of goods sold) x 6 companies = 18 quarterly series,
+  498 rows, from 25 downloaded labels (4 mapped, 21 ignored).
+- Checked against Micron's own announcement of Dec 17, 2026: revenue $63.61B (fiscal Q1
+  2027 = calendar 2026Q4), $54.23B for the prior quarter and $13.64B a year earlier, all
+  matching. The $54.23B quarter is CALCULATED (full year minus 9 months), so the check also
+  confirms the Q4 method. Gross margin from our revenue and cost of goods is about 87%,
+  matching Micron's.
+- The inventory parts (raw materials + work in process + finished goods) add up exactly to
+  InventoryNet for Micron, Intel, ADI and MACOM, but fall 15-19% short for KLA and ~35%
+  short for Applied Materials, which report another kind of inventory (mainly spare parts)
+  under company-specific labels we don't download. Another reason InventoryNet, the only
+  complete total, is the inventory label.
+

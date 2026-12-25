@@ -153,6 +153,15 @@ def readable(p: dict) -> str:
     return "\n".join(lines)
 
 
+def profile_stage(cfg: dict) -> str:
+    """The config's profile.stage; a source with labels to map moves to "prepared" once its
+    label mapping is approved (SEC: the quarters table, built with the approved labels)."""
+    p = cfg.get("profile", {})
+    if p.get("labels_to_map") and "metrics" in cfg:
+        return "prepared"
+    return p.get("stage", "raw")
+
+
 def table_to_profile(cfg: dict) -> tuple[pd.DataFrame, str]:
     """The newest snapshot, as the assistant should see it.
 
@@ -166,7 +175,7 @@ def table_to_profile(cfg: dict) -> tuple[pd.DataFrame, str]:
     if not snapshots:
         raise SystemExit(f"No snapshots for {cfg['name']}. Run: python src/pull.py {cfg['name']}")
     df = pd.read_parquet(snapshots[-1] / "data.parquet")
-    if cfg.get("profile", {}).get("stage", "raw") == "prepared":
+    if profile_stage(cfg) == "prepared":
         df = hook(load_adapter(cfg["adapter"]), "prepare")(df, cfg)
     return df, snapshots[-1].name
 

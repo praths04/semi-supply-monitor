@@ -23,6 +23,7 @@ DRAFT_RULES = {
     ],
     "key": ["ticker", "metric", "calendar_quarter"],
     "date_column": "calendar_quarter",
+    "frequency": "quarterly",          # moved out of the access settings on Dec 24 (it is a rule)
     "value_columns": ["value"],
     "keep_rows": {},
     "missing_periods": "leave_empty",

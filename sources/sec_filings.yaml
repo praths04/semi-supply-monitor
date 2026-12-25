@@ -2,15 +2,14 @@
 #
 # Inventory, revenue and cost of goods sold for Micron and the companies around it.
 #
-# Only the ACCESS settings below are written by hand: where to download from, and which
-# companies and labels to keep. The DATA RULES (which label means which metric, the record
-# key, how quarters are built, which checks run) are left for the onboarding assistant to
-# propose and a person to approve. See docs/decision_log.md once that's done.
+# Written by hand: the ACCESS settings (where to download from, which companies and labels to
+# keep) and a few judgement calls a person makes (below). The DATA RULES (which label means
+# which metric, the record key, which checks run) are proposed by the onboarding assistant
+# in two rounds and approved by a person; they are added at the end of this file.
 
 name: sec_filings
 description: Quarterly inventory, revenue and cost of goods sold from company filings
 adapter: sec                        # src/adapters/sec.py
-frequency: quarterly
 
 # ---------- Where to get it ----------
 api:
@@ -45,3 +44,76 @@ profile:
   stage: raw                        # quarters can't be built until the label mapping is approved
   field_name_columns: [tag]
   labels_to_map: tag                # the assistant maps these labels to inventory / revenue / cost
+
+# ---------- Settings a person decides (Dec 24, 2026; docs/decision_log.md) ----------
+# What we want from the filings. The assistant proposes which labels mean each one.
+metrics_wanted:
+  inventory: total inventory held at the end of the period
+  revenue: total revenue for the period
+  cogs: cost of goods sold for the period
+label_agreement_tolerance_pct: 0.5  # two labels "agree" within 0.5%: a starting point,
+                                    # to revisit when real filings show how far they differ
+cross_label_min_overlap: 2          # a Q4 built from two labels needs them to have agreed
+                                    # in at least 2 earlier quarters
+completeness_span: each_series      # a company's series counts from its own first quarter:
+                                    # a quarter not filed yet is not "missing"
+revision_group: [ticker, metric, calendar_quarter]
+
+# ---------- Data rules, round 1 of 2: label mapping. Proposed by the onboarding assistant (claude-sonnet-5-5), reviewed by reviewer on 2026-12-24 ----------
+# Proposal: proposal_20261225T003244Z.json. Review record: review_20261225T004511Z.json
+metrics:
+  # inventory: AI-proposed, approved by reviewer
+  inventory: {kind: instant, labels: [InventoryNet]}
+  # revenue: AI-proposed, approved by reviewer
+  revenue: {kind: duration, labels: [RevenueFromContractWithCustomerExcludingAssessedTax, Revenues]}
+  # cogs: AI-proposed, approved by reviewer
+  cogs: {kind: duration, labels: [CostOfGoodsAndServicesSold, CostOfRevenue]}
+# ignore_labels: AI-proposed, approved by reviewer
+ignore_labels:
+  - ContractWithCustomerAssetCumulativeCatchUpAdjustmentToRevenueModificationOfContract
+  - ContractWithCustomerLiabilityRevenueRecognized
+  - DeferredRevenue
+  - DeferredRevenueCurrent
+  - DeferredTaxAssetIntraEntityTransferAssetOtherThanInventory
+  - DeferredTaxAssetsInventory
+  - DeferredTaxLiabilitiesDeferredExpenseCapitalizedInventoryCosts
+  - DisposalGroupIncludingDiscontinuedOperationInventoryCurrent
+  - IncreaseDecreaseInInventories
+  - InventoryFinishedGoods
+  - InventoryFinishedGoodsNetOfReserves
+  - InventoryRawMaterials
+  - InventoryRawMaterialsAndSuppliesNetOfReserves
+  - InventoryRawMaterialsNetOfReserves
+  - InventoryWorkInProcess
+  - InventoryWorkInProcessNetOfReserves
+  - InventoryWriteDown
+  - OtherInventoriesSpareParts
+  - RevenueFromRelatedParties
+  - RevenueRemainingPerformanceObligation
+
+# ---------- Data rules: proposed by the onboarding assistant (claude-sonnet-5-5), reviewed by reviewer on 2026-12-24 ----------
+# Proposal: proposal_20261225T004735Z.json. Review record: review_20261225T005424Z.json
+
+# key: AI-proposed, approved by reviewer
+key: [ticker, metric, calendar_quarter]
+# date_column: AI-proposed, approved by reviewer
+date_column: calendar_quarter
+# frequency: AI-proposed, approved by reviewer
+frequency: quarterly
+# value_columns: AI-proposed, approved by reviewer
+value_columns: [value]
+# missing_periods: AI-proposed, approved by reviewer
+missing_periods: leave_empty
+# completeness: AI-proposed, approved by reviewer
+completeness: {series: [ticker, metric]}
+# required_values: AI-proposed, approved by reviewer
+required_values: [value]
+# ranges: AI-proposed, approved by reviewer
+ranges:
+- {column: value, min: 0}
+- {column: label_disagreement_pct, min: 0, max: 100}
+# checks: AI-proposed, approved by reviewer; no_new_labels added by reviewer on 2026-12-24:
+#   a warning if a company starts using a label we have never seen, so a switch can't
+#   silently drop its numbers from the report
+checks: [no_duplicate_records, no_missing_values, complete_coverage, values_in_range, labels_agree,
+  quarters_add_up_to_year_to_date, q4_across_labels, no_new_labels]

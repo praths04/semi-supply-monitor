@@ -192,3 +192,13 @@ def test_q4_across_disagreeing_labels_is_left_empty_and_fails():
     result = q4_check(df)
     assert result["status"] == "fail"
     assert result["notes"][0]["outcome"] == "disagree"
+
+
+def test_a_clean_table_can_be_written_to_parquet(tmp_path):
+    """Found Dec 24 on the first real SEC clean: the checks' working notes (df.attrs) held
+    numbers parquet can't store, so writing the table failed after every check passed."""
+    from clean import save_table
+    clean_df, results = clean(facts(), CFG)
+    assert clean_df.attrs                                  # the notes are there for the checks
+    save_table(clean_df, tmp_path / "sec.parquet")
+    assert len(pd.read_parquet(tmp_path / "sec.parquet")) == len(clean_df)
