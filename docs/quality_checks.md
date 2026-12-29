@@ -341,6 +341,23 @@ hand-written join's table. Tiny made-up tables, a fake Claude, no API call.
 | The answer key is frozen | docs/join_answer_key.json, Dec 27 |
 | A proposal is saved with what was sent and its cost | |
 
+### KPI tests (`tests/test_kpis.py`)
+
+The KPIs in kpis/kpis.yaml, on tiny made-up tables where every answer is known.
+
+| Test | What it proves |
+|---|---|
+| Concentration is the top country's share over 12 months | 60 of 100 from Taiwan -> 60%, next Korea 40% |
+| No concentration until there are 12 months | |
+| **Only "all" origins and country rows are counted** | No double-counted exports, no regional totals |
+| Days of inventory = inventory / cost of goods x 91 | Micron 2026Q3: 131.4 days |
+| Utilization change is against the same month a year earlier | |
+| Rule A needs three year-over-year declines in a row | Two isn't enough |
+| Rule B fires only more than 50% below the 12-month average | 45% of normal fires; 60% doesn't |
+| Tiny countries don't trigger warnings | Under 5% share |
+| Risk tiers | High / Medium / Low, by the rules in the config |
+| **A collapse can't lower a country's own risk tier** | Found on real data: Qatar, rare gases |
+
 ### Review tool tests (`tests/test_review_changes.py`)
 
 Each test builds two fake pulls in a temporary folder; the real project is never touched.

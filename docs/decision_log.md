@@ -202,3 +202,20 @@ the tool (marked "made in discussion"). Entries are never edited.
   and the definitions of match / close / miss are unchanged. The same 6 proposals were
   re-graded with no new calls: 6 of 6 close; every number matched ours.
 
+## 2026-12-28: KPIs / definitions and settings (made in discussion)
+
+- KPIs defined in kpis/kpis.yaml, computed by src/kpis.py into one tidy table
+  (data/kpis/kpi_values.parquet); each KPI carries its own "as of" period.
+- Concentration and dependence over the last 12 months (one month is too noisy; sourcing
+  decisions look at a year).
+- Days of inventory = inventory / cost of goods sold x 91: cost against cost, because
+  inventory is valued at cost; in days so companies of different sizes compare.
+- Rule B starts at "more than 50% below the 12-month average", to be tuned in a backtest
+  against the 2021 chip shortage and the 2022 neon disruption. Both rules only watch
+  countries with at least 5% of a product's imports over the previous 12 months.
+- Chokepoint risk as tiers, not a 0-100 score (any weights would be arbitrary): High =
+  share >= 50% and an active warning; Medium = share >= 50%, or a warning on a country with
+  >= 25%; Low otherwise. The tier uses the share BEFORE the month, like the warnings, so a
+  sudden collapse can't lower a country's own tier (found on real data: Qatar, rare gases).
+- Trade KPIs use origin "all" and country rows only.
+

@@ -1,0 +1,75 @@
+# ============================================================================
+# KPIs: what the monthly report measures, in plain words. Decided Dec 28, 2026
+# (docs/decision_log.md). Computed by src/kpis.py from the clean and joined tables.
+# Every KPI supports at least one of the planning team's three decisions:
+#   1. where to source inputs   2. when to build buffer inventory   3. which risks to escalate
+# ============================================================================
+
+settings:
+  window_months: 12            # concentration and dependence use the last 12 months
+  rule_a_months: 3             # Rule A: down year-over-year this many months in a row
+  rule_b_drop_pct: 50          # Rule B: a month more than this % below its 12-month average
+                               #   (a starting point, to be tuned in the backtest)
+  min_share_pct: 5             # warnings only for countries with at least this share of a
+                               #   product's imports over the previous 12 months
+  days_per_quarter: 91
+  tiers:                       # chokepoint risk per product x country
+    high:   "share >= 50% and an active warning"
+    medium: "share >= 50%, or an active warning on a country with share >= 25%"
+    low:    "everything else"
+  high_share_pct: 50
+  medium_warning_share_pct: 25
+
+kpis:
+  import_concentration:
+    decision: 1
+    source: trade_capacity
+    unit: "% of U.S. imports"
+    definition: >
+      The share of a product's U.S. imports, over the last 12 months, that came from its
+      single biggest supplier country (named in the entity column).
+  import_dependence:
+    decision: 1
+    source: trade_capacity
+    unit: "%"
+    definition: >
+      U.S. imports / (imports + exports) of a product over the last 12 months. Above 50%:
+      the U.S. buys more of it than it sells.
+  capacity_utilization:
+    decision: 2
+    source: fed_capacity
+    unit: "% of capacity"
+    definition: The Fed's utilization of U.S. semiconductor and electronic component capacity.
+  capacity_utilization_change:
+    decision: 2
+    source: fed_capacity
+    unit: "points vs a year ago"
+    definition: Utilization this month minus utilization in the same month a year earlier.
+  days_of_inventory:
+    decision: 2
+    source: company_market
+    unit: "days"
+    definition: >
+      How many days a company's inventory would last at its current rate of use:
+      inventory / cost of goods sold x 91 days, per quarter.
+  early_warnings:
+    decision: 3
+    source: trade_capacity
+    unit: "warnings"
+    definition: >
+      Rule A: imports of a product from a country are below the same month a year earlier
+      for 3 months in a row. Rule B: one month is more than 50% below that country's
+      12-month average. Only for countries with at least 5% of the product's imports.
+  chokepoint_risk:
+    decision: [1, 3]
+    source: trade_capacity
+    unit: "tier"
+    definition: >
+      Per product x country: High where one country has 50% or more of the imports and an
+      active warning; Medium where it has 50% or more, or a warning fires on a country with
+      25% or more; Low otherwise.
+
+caveats:
+  - Trade values are in dollars. When prices jump (memory in 2025-26), shares and trends
+    partly reflect price, not volume.
+  - Imports count only country rows with origin "all" (nothing double-counted).

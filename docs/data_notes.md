@@ -230,3 +230,18 @@ Small, lumpy products also need a minimum value threshold before an early-warnin
   Census also reports weights, which could separate price from volume; that belongs in the
   KPI step.
 
+## First KPI values (12 months to Oct 2026; computed Dec 28, 2026)
+
+Read off data/kpis/kpi_summary.md; not yet an analysis, and the latest month can still be
+revised by Census (revision tracking will show it).
+- No product has one supplier above 51% (rare gases: Canada 50.8%); finished chips are
+  spread across Taiwan, Korea and Malaysia.
+- The U.S. imports more memory than it exports (68.6% import dependence); it exports more
+  polysilicon and rare gases than it imports.
+- Chip-industry utilization 80.0% in Nov 2026, +0.7 points vs a year ago.
+- October warnings include near-zero imports of polysilicon from Malaysia (49% share before)
+  and of rare gases from Qatar (26%), both Medium risk; a single month at zero can also be a
+  late or revised Census figure, which is why the backtest and revision tracking matter.
+- Days of inventory (each company's latest quarter): KLA 236, MACOM 152, ADI 141, Intel 126,
+  Applied Materials 122, Micron 118 (down from 124 a year earlier).
+

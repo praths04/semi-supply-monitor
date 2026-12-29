@@ -36,7 +36,7 @@ Every KPI in the report must support at least one of these decisions.
 | Import vs. export dependence per product | 1. Where to source | Census trade API |
 | U.S. semiconductor capacity utilization | 2. Buffer inventory | Federal Reserve (G.17) |
 | Peer days of inventory (Micron, Intel, ADI, MACOM, Applied Materials, KLA) | 2. Buffer inventory | SEC filings |
-| Chokepoint risk score per product × country | 1, 3 | Derived |
+| Chokepoint risk tier (High / Medium / Low) per product × country | 1, 3 | Derived |
 | Detection latency and data age per source | Trust in the report | Pipeline logs |
 
 ## Early-warning rules
@@ -46,8 +46,12 @@ Trade is seasonal (e.g. Asian imports dip around Lunar New Year), so comparisons
 
 - **Rule A, gradual decline:** imports of a product from a country are down year-over-year
   for 3 consecutive months.
-- **Rule B, sudden shock:** one month falls more than X% below its trailing 12-month
-  average (X to be tuned on real data).
+- **Rule B, sudden shock:** one month falls more than 50% below its trailing 12-month
+  average (a starting point, to be tuned in the backtest).
+- Both rules only watch countries with at least 5% of a product's U.S. imports over the
+  previous 12 months, so tiny, irregular suppliers don't bury the real warnings.
+
+Full definitions: `kpis/kpis.yaml`.
 
 The first run pulls data from January 2020 onward. This gives the comparisons enough
 history, and lets the rules be **backtested** against known real events (the 2021 chip
@@ -98,6 +102,8 @@ sources/                      one config file per source
   sec_filings.yaml            SEC filings: access settings + rules proposed by
                               the onboarding assistant, approved by a person
   concordance.yaml            product code -> industry table
+kpis/
+  kpis.yaml                   what each KPI measures, in plain words, and its settings
 joins/
   trade_capacity.yaml         Census trade + industry + Fed capacity
   company_market.yaml         company filings + their product's market flows
@@ -114,6 +120,7 @@ src/
   approve.py                  onboarding assistant 3: a person reviews them
   grade.py                    onboarding assistant 4: grading vs our rules
   join_assistant.py           join proposer: Claude proposes joins, graded by effect
+  kpis.py                     the KPIs, warnings and risk tiers (data/kpis/)
   reviews.py                  open reviews, evidence, decisions
   checks.py                   universal checks (duplicates, reconciliation,
                               completeness, gaps, missing values, ranges)
@@ -188,6 +195,7 @@ python src/clean.py census_trade              # checks + clean table
 python src/compare_snapshots.py census_trade  # what changed since the previous pull
 python src/join.py trade_capacity              # trade + industry + Fed, with join checks
 python src/join.py company_market              # company quarters + market trade (after the one above)
+python src/kpis.py                             # KPIs, early warnings, risk tiers -> data/kpis/
 python src/pull.py fed_capacity               # same commands work for every source
 python src/review_changes.py fed_capacity     # only when a pull says a change needs review
 python -m pytest tests/                       # unit tests
@@ -214,7 +222,8 @@ python -m pytest tests/                       # unit tests
   - [x] Step 3, review: each rule shown with evidence from the real data (to the person only); approve / edit / reject with reasons; trial run of every check; decision log entry
   - [x] Step 4, grading: 3 proposals each for Census, Fed and the concordance, scored against our hand-written rules; results in docs/assistant_eval.md
   - [x] Step 5, the real job: SEC's rules proposed in two rounds and approved (decision log, Dec 24)
-- [ ] KPIs, early-warning rules, risk score
+- [x] KPIs, early-warning rules, risk tiers: concentration, dependence, utilization, days of inventory, warnings (Rules A and B), chokepoint tiers (data/kpis/kpi_summary.md)
+- [ ] Backtest the warning rules against the 2021 chip shortage and the 2022 neon disruption; tune Rule B
 - [ ] Monthly report + detection latency
 - [ ] Scheduled automation (GitHub Actions: monthly run, report delivered by email or GitHub release)
 - [ ] MCP server for governed questions (`get_kpi`, `list_alerts`, `explain_metric`, `data_freshness`)
