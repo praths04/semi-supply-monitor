@@ -207,7 +207,7 @@ python -m pytest tests/                       # unit tests
 - [x] Concordance (product code → industry), the official answer key for joins: tested on the real 2026 file (checks pass; one expected warning for broad codes outside our products)
 - [x] Join 1, trade + capacity: every Census row gets its industry and, for chip-industry products, the Fed's utilization for that month; checks for lost or duplicated rows and unchanged totals
 - [x] Join 2, company + market: each company's quarterly inventory, revenue and cost of goods next to the U.S. trade flows of its product (months added up into quarters; incomplete quarters left empty)
-- [ ] Join proposer: Claude proposes joins from metadata, graded on both hand-written joins (next)
+- [x] Join proposer: Claude proposes joins from metadata-only profiles and a goal; each proposal is run on the real data and compared with our hand-written joins (6 of 6 close: every number matched; only column names differed; docs/assistant_eval.md)
 - [x] Onboarding assistant: profile a source (metadata only) → AI proposes config → person approves → decision log
   - [x] Step 1, profiler: metadata-only profile, with a privacy test that fails if any data value appears
   - [x] Step 2, proposer: Claude proposes each data rule with a reason and confidence; Python flags impossible proposals; every run saved with its cost (tested with a fake Claude)
