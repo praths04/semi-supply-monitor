@@ -158,9 +158,21 @@ def spread_base(base: pd.DataFrame, spec: dict) -> tuple[pd.DataFrame, dict]:
 def base_total(long: pd.DataFrame, cfg: dict, col: str) -> float:
     """A total as it was in the base table, before any reshaping."""
     spec = cfg.get("base_spread")
+    if spec and col == spec["values"]:             # all the numbers that were spread out
+        return long[spec["values"]].sum()
     if spec:
         return long.loc[long[spec["names"]] == col, spec["values"]].sum()
     return long[col].sum()
+
+
+def joined_total(df: pd.DataFrame, long: pd.DataFrame, cfg: dict, col: str) -> float:
+    """The same total after the join. For the column a spread base's numbers came from
+    (e.g. SEC's value), that is the sum of the columns they were spread into."""
+    spec = cfg.get("base_spread")
+    if spec and col == spec["values"]:
+        spread_into = [c for c in long[spec["names"]].unique() if c in df.columns]
+        return df[spread_into].sum().sum()
+    return df[col].sum()
 
 
 def join(base: pd.DataFrame, cfg: dict, tables: dict[str, pd.DataFrame]) -> tuple[pd.DataFrame, list[dict]]:
@@ -195,7 +207,8 @@ def join(base: pd.DataFrame, cfg: dict, tables: dict[str, pd.DataFrame]) -> tupl
                 result(name, "pass", f"all {len(df):,} rows found their {lookup['name']}"))
         if "by" in lookup:
             complete = complete_quarters(lookup, source)
-            qcol = lookup["to_quarter"]["new"]
+            new_q = lookup["to_quarter"]["new"]          # the lookup's name for the quarter;
+            qcol = next((b for b, l in lookup["match"].items() if l == new_q), new_q)   # the base's
             df[lookup["flag"]] = df[qcol].isin(complete)
             rows = rows_matching(source, lookup.get("where"))
             in_complete = quarter_of(rows[lookup["to_quarter"]["from"]]).isin(complete).to_numpy()
@@ -239,7 +252,7 @@ def join(base: pd.DataFrame, cfg: dict, tables: dict[str, pd.DataFrame]) -> tupl
         if len(df) == len(base) else
         result("rows_unchanged", "fail", f"{len(base):,} rows before, {len(df):,} after"))
     for col in cfg.get("totals", []):
-        before, after = base_total(long, cfg, col), df[col].sum()
+        before, after = base_total(long, cfg, col), joined_total(df, long, cfg, col)
         results.append(
             result(f"totals_unchanged ({col})", "pass", f"{before:,.0f} before and after")
             if before == after else

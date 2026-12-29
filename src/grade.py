@@ -367,6 +367,7 @@ def report(graded: dict) -> str:
     lines += ["", "Adopted into the configs (the answer key is unchanged):", ""]
     lines += [f"- {a}" for a in ADOPTED] or ["- none"]
     lines += [""]
+    lines += join_section()
     lines += [
         "## Caveats",
         "",
@@ -384,6 +385,14 @@ def report(graded: dict) -> str:
     return "\n".join(lines)
 
 
+def join_section() -> list[str]:
+    """The joins exam (src/join_assistant.py), if any join proposals exist."""
+    import join_assistant
+    if not (RUNS_DIR / "joins").exists():
+        return []
+    return join_assistant.report_section(join_assistant.grade_all())
+
+
 def main() -> None:
     graded = grade_all()
     for source, s in graded.items():
@@ -399,4 +408,10 @@ def main() -> None:
         for i, r in enumerate(s["runs"]):
             off = [f"{rule} {g['result']}" for rule, g in r["grades"].items() if g["result"] != "match"]
             print(f"  {source} run {i + 1}: " + (", ".join(off) or "all match"))
+    import join_assistant
+    if (RUNS_DIR / "joins").exists():
+        print("\nJoins (each proposed join run on the real data, compared with ours):")
+        for name, runs in join_assistant.grade_all().items():
+            for i, r in enumerate(runs, 1):
+                print(f"  {name} run {i}: {r['result']}" + (f" ({'; '.join(r['notes'])})" if r["notes"] else ""))
     print(f"\nWritten to {EVAL_DOC}")

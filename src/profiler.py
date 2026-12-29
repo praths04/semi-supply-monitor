@@ -99,7 +99,7 @@ def candidate_keys(df: pd.DataFrame, columns: list[str]) -> list[list[str]]:
     return found[:10]
 
 
-def profile(df: pd.DataFrame, cfg: dict) -> dict:
+def profile(df: pd.DataFrame, cfg: dict, find_keys: bool = True) -> dict:
     field_name_cols = cfg.get("profile", {}).get("field_name_columns", [])
     columns, key_candidates = [], []
     for col in [c for c in df.columns if c not in PIPELINE_COLUMNS]:
@@ -126,7 +126,7 @@ def profile(df: pd.DataFrame, cfg: dict) -> dict:
         "description": cfg.get("description", ""),
         "rows": int(len(df)),
         "columns": columns,
-        "candidate_keys": candidate_keys(df, key_candidates),
+        "candidate_keys": candidate_keys(df, key_candidates) if find_keys else [],
     }
 
 

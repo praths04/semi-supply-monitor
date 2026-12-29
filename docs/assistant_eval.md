@@ -132,6 +132,43 @@ Adopted into the configs (the answer key is unchanged):
 
 - census_trade, Dec 23: no trade value or weight can be negative (ranges), and the three value columns can never be empty (required_values)
 
+## Joins: practice exam
+
+Claude proposed each join from metadata-only profiles and a goal a person wrote (joins/goals.yaml: what the table should answer, plus business facts such as the Fed's industry; never how to join). Python ran each proposal on the real data with all the join checks and compared the resulting table with the one our hand-written join produces (frozen in `docs/join_answer_key.json`). 3 runs per join.
+
+- **0 of 6 proposed joins produced exactly our table**; 6 close (same values, differently named or extra columns), 0 miss.
+- Cost: $0.20.
+
+### trade_capacity
+
+| Run | Result | What differed |
+|---|---|---|
+| 1 | close | same values, other name: industry (theirs: industry_naics) |
+| 2 | close | same values, other name: industry (theirs: naics) |
+| 3 | close | same values, other name: industry (theirs: industry_naics) |
+
+Where the recipe differs from ours (part by part):
+
+- lookup fed_3344 applies_when: {'column': 'industry_naics', 'starts_with': '3344'} (ours {'column': 'industry', 'starts_with': '3344'})
+- lookup fed_numbers applies_when: {'column': 'naics', 'starts_with': '3344'} (ours {'column': 'industry', 'starts_with': '3344'})
+
+### company_market
+
+| Run | Result | What differed |
+|---|---|---|
+| 1 | close | same values, other name: market_imports_usd (theirs: us_imports_usd), market_exports_usd (theirs: us_exports_usd), market_quarter_complete (theirs: trade_quarter_complete) |
+| 2 | close | drops the base's column: role; same values, other name: market_imports_usd (theirs: us_imports_usd), market_exports_usd (theirs: us_exports_usd), market_quarter_complete (theirs: trade_quarter_complete) |
+| 3 | close | drops the base's column: role; same values, other name: market_imports_usd (theirs: us_imports_usd), market_exports_usd (theirs: us_exports_usd), market_quarter_complete (theirs: trade_quarter_complete) |
+
+Where the recipe differs from ours (part by part):
+
+- lookup quarterly_trade by: ['hs6', 'quarter'] (ours ['hs6', 'calendar_quarter'])
+- lookup quarterly_trade match: {'hs6': 'hs6', 'calendar_quarter': 'quarter'} (ours {'hs6': 'hs6', 'calendar_quarter': 'calendar_quarter'})
+- lookup quarterly_trade to_quarter: {'from': 'month', 'new': 'quarter'} (ours {'from': 'month', 'new': 'calendar_quarter'})
+- lookup quarterly_trade where: None (ours {'origin': 'all'})
+
+Caveats: two joins, three runs each; the goals state business facts a person knows (which industry the Fed covers, which product each company makes), so what is tested is how to join, not those facts.
+
 ## Caveats
 
 - Small sample: three sources, three runs each. A sign of what the assistant can do, not

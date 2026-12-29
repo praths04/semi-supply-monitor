@@ -318,6 +318,29 @@ added up from months. Tiny made-up tables with the real config (`joins/company_m
 | Totals and quarter sums are checked | |
 | The company-to-product lookup matches the one used to label trade | The two copies can't drift apart |
 
+### Join proposer tests (`tests/test_join_assistant.py`)
+
+Claude proposes a join; Python runs it and compares the resulting table with our
+hand-written join's table. Tiny made-up tables, a fake Claude, no API call.
+
+| Test | What it proves |
+|---|---|
+| **The request has the goal but no values and no answer key** | Names that exist only in our joins are never sent |
+| A perfect proposal produces our table | The grader's "match" |
+| **Matching the industry on the product alone is caught by the checks** | The doped-wafers trap |
+| Forgetting the "all origins" filter gives different numbers | Exports double-counted: a miss |
+| The same values under another name are close | |
+| Extra columns are close | |
+| A missing Fed condition puts numbers where they don't apply | A miss |
+| A join that can't run is a miss | |
+| A recipe that can't be read is a miss | Not YAML, no base, or a table not offered for this join |
+| The answer format is small | The first, detailed format was refused by the API as too large (Dec 27) |
+| The quarter column can have another name on each side | Found on the first real exam: like SQL ON s.calendar_quarter = t.quarter |
+| Totals can name the column the metrics came from | totals [value] = inventory + revenue + cogs |
+| Dropping a descriptive base column is close | role left out; every number the same |
+| The answer key is frozen | docs/join_answer_key.json, Dec 27 |
+| A proposal is saved with what was sent and its cost | |
+
 ### Review tool tests (`tests/test_review_changes.py`)
 
 Each test builds two fake pulls in a temporary folder; the real project is never touched.
@@ -355,3 +378,4 @@ every check with the same result, and the same revision comparison (106,870 unch
 | Nov 2026 | `countries_add_up_to_total` | 648 import groups failed: imports have no origin split, and pandas drops rows with an empty grouping value, so their countries vanished from the sum | Imports labeled origin "all"; regression test added |
 | Nov 2026 | `labels_match_census` | 2,590 rows disagreed: Census labels the overall total DET, and our rule assumed it was a group | Rule corrected; no data was affected |
 | 2026-12-24 | Unit tests + first real SEC clean | Once SEC's rules were approved, 9 tests that read the live config broke; and the first clean passed all 8 checks but couldn't write the table (parquet can't store the checks' working notes) | Tests now use the config as it was before onboarding; clean drops the working notes before writing; a test writes a clean SEC table |
+| 2026-12-27 | Join proposer, first real exam | All 3 company_market proposals graded miss, but the causes were ours: the join engine assumed a quarter column has the same name on both sides; totals couldn't name the column SEC's metrics came from; the grader treated a dropped descriptive column as a miss, stricter than the agreed rule | Engine and grader fixed, tests added; the SAME 6 proposals re-graded (no new calls): all close |

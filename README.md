@@ -101,6 +101,7 @@ sources/                      one config file per source
 joins/
   trade_capacity.yaml         Census trade + industry + Fed capacity
   company_market.yaml         company filings + their product's market flows
+  goals.yaml                  what each join should answer (for the join proposer)
 src/
   pull.py                     pull any source, save a dated snapshot
   clean.py                    clean any source, running its checks
@@ -112,6 +113,7 @@ src/
   assistant.py                onboarding assistant 2: Claude proposes data rules
   approve.py                  onboarding assistant 3: a person reviews them
   grade.py                    onboarding assistant 4: grading vs our rules
+  join_assistant.py           join proposer: Claude proposes joins, graded by effect
   reviews.py                  open reviews, evidence, decisions
   checks.py                   universal checks (duplicates, reconciliation,
                               completeness, gaps, missing values, ranges)

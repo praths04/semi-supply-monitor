@@ -170,3 +170,35 @@ the tool (marked "made in discussion"). Entries are never edited.
 - The trade columns are named market_* and documented as the company's market, not its own
   shipments (public data can't separate them; a company would add its own).
 
+## 2026-12-27: joins / how the join proposer works (made in discussion)
+
+- Claude sees metadata-only profiles of the tables it may use, what the join engine can do,
+  and a goal a person writes (joins/goals.yaml). The goal states WHAT the joined table must
+  answer and business facts that can't be read from metadata (the Fed's series cover
+  industry 3344; which product each company makes); never HOW to join.
+- The company -> product list is given as a fact; Claude decides whether and how to use it.
+- Grading by effect first: Python runs the proposed join on the real data with all the join
+  checks and compares the resulting table with our hand-written join's table (match /
+  close / miss); a part-by-part breakdown explains differences.
+- Both hand-written joins frozen in docs/join_answer_key.json. 3 runs per join, as for the
+  data-rules exam.
+- Change, same day: the first answer format (a detailed form for every part of a join) was
+  refused by the API ("the compiled grammar is too large"; nothing was charged). Claude now
+  writes the join as a YAML recipe in the engine's own format, plus a reason and confidence
+  per part; Python reads and checks it, and a recipe it can't read is a miss.
+
+## 2026-12-27: joins / grader and engine fixed after the first join exam (made in discussion)
+
+- First run: trade_capacity 3 close (only the industry column named differently; Claude
+  matched on flow + hs6 and added the 3344 condition), company_market 3 miss.
+- The company_market misses were traced to OUR code, not Claude's recipes: (1) the join
+  engine assumed the quarter column has the same name on both sides (Claude matched
+  calendar_quarter to its own "quarter", valid like SQL ON a.x = b.y); (2) totals couldn't
+  name the column SEC's metrics come from ("value"), a fair reading of our format
+  description; (3) the grader called a dropped descriptive column (role) a miss, stricter
+  than the agreed rule (only different numbers are a miss).
+- These were fixed AFTER seeing the results. Acceptable only because they are bugs and an
+  unclear description, not a moved finish line: the answer keys, the comparison of numbers
+  and the definitions of match / close / miss are unchanged. The same 6 proposals were
+  re-graded with no new calls: 6 of 6 close; every number matched ours.
+

@@ -23,6 +23,7 @@ Usage:
     python src/assistant.py review census_trade      # step 3: a person reviews (src/approve.py)
     python src/assistant.py exam                     # step 4: 3 proposals per graded source, graded
     python src/assistant.py grade                    # step 4: re-grade without calling Claude
+    python src/assistant.py join-exam                # join proposer: 3 proposals per join, graded
 """
 
 import json
@@ -353,18 +354,25 @@ def propose(source: str, client=None) -> dict:
 
 
 def main() -> None:
-    commands = ("propose", "review", "exam", "grade")
+    commands = ("propose", "review", "exam", "grade", "join-exam")
     if len(sys.argv) < 2 or sys.argv[1] not in commands or (sys.argv[1] in ("propose", "review") and len(sys.argv) != 3):
         raise SystemExit("Usage: python src/assistant.py propose <source>   Claude proposes rules\n"
                          "       python src/assistant.py review <source>    a person reviews them\n"
                          "       python src/assistant.py exam               3 proposals per graded source, then grade\n"
-                         "       python src/assistant.py grade              grade the latest proposals (no API call)")
+                         "       python src/assistant.py grade              grade the latest proposals (no API call)\n"
+                         "       python src/assistant.py join-exam          3 join proposals per join, then grade")
     if sys.argv[1] == "review":
         from approve import review                       # step 3: a person reviews
         review(sys.argv[2], runnable_checks(load_source(sys.argv[2])))
         return
-    if sys.argv[1] in ("exam", "grade"):
+    if sys.argv[1] in ("exam", "grade", "join-exam"):
         import grade                                     # step 4: grading
+        if sys.argv[1] == "join-exam":                   # the join proposer
+            import join_assistant
+            for name in join_assistant.load_goals():
+                for i in range(join_assistant.RUNS):
+                    run = join_assistant.propose(name)
+                    print(f"  {name} run {i + 1}: ${run['cost']['usd']:.3f}")
         if sys.argv[1] == "exam":
             for source in grade.graded_sources():
                 for i in range(grade.RUNS):

@@ -1,0 +1,126 @@
+{
+  "frozen_on": "2026-12-27",
+  "about": "The hand-written joins the join proposer is graded against, copied from joins/*.yaml on Dec 27, 2026. The grader reads only this file, so the joins can keep improving without changing the exam. Changing this file is a decision: log it in docs/decision_log.md.",
+  "joins": {
+    "trade_capacity": {
+      "name": "trade_capacity",
+      "description": "Every clean Census trade row, with its product's industry from the concordance and, for products in the Fed's chip industry (3344), the Fed's utilization, production and capacity for that month.\n",
+      "base": "census_trade",
+      "totals": [
+        "total_value_usd"
+      ],
+      "lookups": [
+        {
+          "name": "industry",
+          "from": "concordance",
+          "match": {
+            "flow": "flow",
+            "hs6": "hs6"
+          },
+          "take": {
+            "naics": "industry"
+          },
+          "every_row_must_match": true
+        },
+        {
+          "name": "fed",
+          "from": "fed_capacity",
+          "match": {
+            "month": "month"
+          },
+          "spread": {
+            "names": "metric",
+            "values": "value",
+            "prefix": "fed_"
+          },
+          "applies_when": {
+            "column": "industry",
+            "starts_with": "3344"
+          },
+          "flag": "fed_applies",
+          "must_cover_periods": true
+        }
+      ],
+      "output": "trade_capacity"
+    },
+    "company_market": {
+      "name": "company_market",
+      "description": "One row per company per calendar quarter: inventory, revenue and cost of goods sold from its filings, next to the U.S. trade flows of the product it makes or supplies, added up from months into quarters, and the Fed's chip-industry utilization where it applies. The trade columns describe the company's MARKET (every company's shipments of that product across the U.S. border), not the company's own shipments.\n",
+      "base": "sec_filings",
+      "base_spread": {
+        "index": [
+          "ticker",
+          "role",
+          "calendar_quarter"
+        ],
+        "names": "metric",
+        "values": "value"
+      },
+      "totals": [
+        "inventory",
+        "revenue",
+        "cogs"
+      ],
+      "lookups": [
+        {
+          "name": "product",
+          "assign": {
+            "from_column": "ticker",
+            "new_column": "hs6",
+            "values": {
+              "MU": "854232",
+              "INTC": "854231",
+              "ADI": "854239",
+              "MTSI": "854233",
+              "AMAT": "848620",
+              "KLAC": "848620"
+            }
+          },
+          "every_row_must_match": true
+        },
+        {
+          "name": "market",
+          "from": "trade_capacity",
+          "folder": "joined",
+          "where": {
+            "origin": "all"
+          },
+          "to_quarter": {
+            "from": "month",
+            "new": "calendar_quarter"
+          },
+          "by": [
+            "hs6",
+            "calendar_quarter"
+          ],
+          "columns": {
+            "market_imports_usd": {
+              "sum": "total_value_usd",
+              "where": {
+                "flow": "imports"
+              }
+            },
+            "market_exports_usd": {
+              "sum": "total_value_usd",
+              "where": {
+                "flow": "exports"
+              }
+            },
+            "fed_utilization_pct": {
+              "mean_of_months": "fed_utilization_pct",
+              "where": {
+                "fed_applies": true
+              }
+            }
+          },
+          "match": {
+            "hs6": "hs6",
+            "calendar_quarter": "calendar_quarter"
+          },
+          "flag": "market_quarter_complete"
+        }
+      ],
+      "output": "company_market"
+    }
+  }
+}

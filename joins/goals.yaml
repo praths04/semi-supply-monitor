@@ -1,0 +1,45 @@
+# ============================================================================
+# Join goals: what a person asks the onboarding assistant to build, for each join.
+# A goal says WHAT the joined table should answer and states business facts that can't be
+# read from metadata. It never says HOW to join (which columns, filters or conditions):
+# that is what the assistant proposes (decision of Dec 27, 2026, docs/decision_log.md).
+# The hand-written joins (joins/trade_capacity.yaml, joins/company_market.yaml) are the
+# answer keys and are never sent.
+# ============================================================================
+
+trade_capacity:
+  goal: >
+    Every clean Census trade row, kept as it is, with the industry its product belongs to
+    and, for rows where the Federal Reserve's numbers apply, the Fed's utilization,
+    production and capacity for that month. The Fed's numbers must be left empty where they
+    don't apply, with a column saying whether they apply.
+  facts:
+    - The Fed's series cover one industry, NAICS 3344 (semiconductor and other electronic
+      components). They apply to products whose industry is in 3344.
+    - Census trade values are in dollars; their total must not change.
+  tables:                            # what the assistant may use, and its label columns
+    census_trade: {folder: clean, label_columns: [flow, origin, row_type]}
+    concordance: {folder: clean, label_columns: [flow]}
+    fed_capacity: {folder: clean, label_columns: [metric, units]}
+  base: census_trade
+  output: trade_capacity
+
+company_market:
+  goal: >
+    One row per company per calendar quarter, with its inventory, revenue and cost of goods
+    sold as columns, next to the U.S. imports and exports of the product the company makes
+    or supplies for that quarter, and the Fed's chip-industry utilization for that quarter
+    where it applies. A quarter is only filled when all of its months of trade are in.
+  facts:
+    - "Which product each company makes or supplies (company ticker -> U.S. trade code):
+      MU -> 854232, INTC -> 854231, ADI -> 854239, MTSI -> 854233, AMAT -> 848620,
+      KLAC -> 848620."
+    - Company figures are quarterly; trade is monthly. Calendar quarters are written like
+      2026Q3.
+    - Census export rows come in three origins; one of them is the total of the other two.
+    - Company totals must not change.
+  tables:
+    sec_filings: {folder: clean, label_columns: [ticker, role, metric]}
+    trade_capacity: {folder: joined, label_columns: [flow, origin, row_type, fed_applies]}
+  base: sec_filings
+  output: company_market
