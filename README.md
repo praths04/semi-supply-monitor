@@ -47,9 +47,15 @@ Trade is seasonal (e.g. Asian imports dip around Lunar New Year), so comparisons
 - **Rule A, gradual decline:** imports of a product from a country are down year-over-year
   for 3 consecutive months.
 - **Rule B, sudden shock:** one month falls more than 50% below its trailing 12-month
-  average (a starting point, to be tuned in the backtest).
+  average.
 - Both rules only watch countries with at least 5% of a product's U.S. imports over the
   previous 12 months, so tiny, irregular suppliers don't bury the real warnings.
+
+These two rules are what the report uses today. The backtest (docs/backtest.md) found they
+miss most disruptions, because dollar imports often *rose* while fewer kilos arrived at
+higher prices. They will be replaced by the chosen setting: a warning when at least 3 kinds
+of signal (dollars, shipping weight, price per kilo, share, surge) agree within 3 months,
+at X = 60%.
 
 Full definitions: `kpis/kpis.yaml`.
 
@@ -224,7 +230,8 @@ python -m pytest tests/                       # unit tests
   - [x] Step 4, grading: 3 proposals each for Census, Fed and the concordance, scored against our hand-written rules; results in docs/assistant_eval.md
   - [x] Step 5, the real job: SEC's rules proposed in two rounds and approved (decision log, Dec 24)
 - [x] KPIs, early-warning rules, risk tiers: concentration, dependence, utilization, days of inventory, warnings (Rules A and B), chokepoint tiers (data/kpis/kpi_summary.md)
-- [ ] Backtest: 7 candidate rules, 5 thresholds and 3 agreement levels on 7 real disruptions + 1 control, all chosen in advance (kpis/backtest_events.yaml; result in docs/backtest.md); the setting to be chosen from the table
+- [x] Backtest: 7 candidate rules, 5 thresholds and 3 agreement levels on 7 real disruptions + 1 control, all chosen in advance (kpis/backtest_events.yaml; result in docs/backtest.md). Chosen: 3 kinds of signal must agree at X = 60%: 4 of 7 events caught at 9.5 alerts a month, vs 3 of 7 at 12.8 for the old Rules A/B (the control still raised a false alarm; decision log, Dec 30)
+- [ ] Switch the live warnings and risk tiers to the chosen setting
 - [ ] Monthly report + detection latency
 - [ ] Scheduled automation (GitHub Actions: monthly run, report delivered by email or GitHub release)
 - [ ] MCP server for governed questions (`get_kpi`, `list_alerts`, `explain_metric`, `data_freshness`)
