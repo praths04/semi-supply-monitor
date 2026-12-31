@@ -41,21 +41,28 @@ Every KPI in the report must support at least one of these decisions.
 
 ## Early-warning rules
 
-Trade is seasonal (e.g. Asian imports dip around Lunar New Year), so comparisons are
-**year-over-year**, not month-over-month.
+Five kinds of signal are watched for each product × country, every month, each against
+its own last 12 months (trade is seasonal, so declines compare with the same month a year
+earlier):
 
-- **Rule A, gradual decline:** imports of a product from a country are down year-over-year
-  for 3 consecutive months.
-- **Rule B, sudden shock:** one month falls more than 50% below its trailing 12-month
-  average.
-- Both rules only watch countries with at least 5% of a product's U.S. imports over the
-  previous 12 months, so tiny, irregular suppliers don't bury the real warnings.
+| Kind | Fires when |
+|---|---|
+| Dollars | imports below the same month a year earlier 3 months in a row, or more than 60% below their 12-month average |
+| Weight | the same, on kilos arriving by air and ship |
+| Price | dollars per kilo more than 60% above the previous 12 months' |
+| Share | the country's share of the product more than 60% below its 12-month share |
+| Surge | dollars more than 60% above their 12-month average (stockpiling, or a demand boom) |
 
-These two rules are what the report uses today. The backtest (docs/backtest.md) found they
-miss most disruptions, because dollar imports often *rose* while fewer kilos arrived at
-higher prices. They will be replaced by the chosen setting: a warning when at least 3 kinds
-of signal (dollars, shipping weight, price per kilo, share, surge) agree within 3 months,
-at X = 60%.
+**A warning needs at least 3 kinds to agree** (this month or the 2 before), and each warning
+says which kinds agreed and the numbers behind them. Only countries with at least 5% of a
+product's U.S. imports over the previous 12 months are watched; weight and price only where
+air + ship carry at least 80% of the value.
+
+Why this rule: the backtest (docs/backtest.md) showed that disruptions often show up as
+*fewer kilos at higher prices* while dollar imports rise, so the old dollar-only rules
+(Rule A: 3 months below a year earlier; Rule B: more than 50% below average) missed most of
+them. On 7 real disruptions chosen in advance, the new rule caught 4 at 9.5 alerts a month;
+the old rules caught 3 at 12.8. It still raised a false alarm on the control event.
 
 Full definitions: `kpis/kpis.yaml`.
 
@@ -229,9 +236,9 @@ python -m pytest tests/                       # unit tests
   - [x] Step 3, review: each rule shown with evidence from the real data (to the person only); approve / edit / reject with reasons; trial run of every check; decision log entry
   - [x] Step 4, grading: 3 proposals each for Census, Fed and the concordance, scored against our hand-written rules; results in docs/assistant_eval.md
   - [x] Step 5, the real job: SEC's rules proposed in two rounds and approved (decision log, Dec 24)
-- [x] KPIs, early-warning rules, risk tiers: concentration, dependence, utilization, days of inventory, warnings (Rules A and B), chokepoint tiers (data/kpis/kpi_summary.md)
+- [x] KPIs, early-warning rules, risk tiers: concentration, dependence, utilization, days of inventory, early warnings, chokepoint tiers (data/kpis/kpi_summary.md)
 - [x] Backtest: 7 candidate rules, 5 thresholds and 3 agreement levels on 7 real disruptions + 1 control, all chosen in advance (kpis/backtest_events.yaml; result in docs/backtest.md). Chosen: 3 kinds of signal must agree at X = 60%: 4 of 7 events caught at 9.5 alerts a month, vs 3 of 7 at 12.8 for the old Rules A/B (the control still raised a false alarm; decision log, Dec 30)
-- [ ] Switch the live warnings and risk tiers to the chosen setting
+- [x] Live warnings and risk tiers switched to the chosen setting; the report and the backtest share one copy of the rules (a test checks they match)
 - [ ] Monthly report + detection latency
 - [ ] Scheduled automation (GitHub Actions: monthly run, report delivered by email or GitHub release)
 - [ ] MCP server for governed questions (`get_kpi`, `list_alerts`, `explain_metric`, `data_freshness`)

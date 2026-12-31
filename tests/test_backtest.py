@@ -34,8 +34,7 @@ def events(start="2021-06", country="MALAYSIA", products=("854231",), control=Fa
     if control:
         e["control"] = True
     return {"settings": {"catch_window_months": 3, "thresholds_pct": [30, 50, 70],
-                         "first_possible_month": "2021-01", "min_weight_coverage_pct": 80,
-                         "agreement_levels": [1, 2, 3], "agreement_lookback_months": 2},
+                         "first_possible_month": "2021-01", "agreement_levels": [1, 2, 3]},
             "events": [e]}
 
 
@@ -63,7 +62,7 @@ def row(table, setting, x):
 
 
 def fired_at(p, x, month="2021-06", country="MALAYSIA"):
-    sig = backtest.signals(p, S["min_share_pct"], 80)
+    sig = backtest.signals(p, S)
     f = backtest.fired(sig, x)
     at = (sig["month"] == month) & (sig["country_name"] == country)
     return {r for r in f if f.loc[at, r].any()}
@@ -71,15 +70,17 @@ def fired_at(p, x, month="2021-06", country="MALAYSIA"):
 
 # ---------- Each rule ----------
 
-def test_rules_1_and_2_are_todays_rules_a_and_b():
-    # the same tiny table through kpis.warnings and through the backtest's two dollar rules
-    p = two_countries(with_month(flat(), 17, 20))
-    monthly = p.rename(columns={"value": "total_value_usd"}).assign(flow="imports")
-    old = kpis.warnings(monthly, kpis.country_shares(monthly, 12), S)
-    sig = backtest.signals(p, S["min_share_pct"], 80)
-    f = backtest.fired(sig, S["rule_b_drop_pct"])
-    new_b = set(zip(sig.loc[f["dollar_shock"], "country_name"], sig.loc[f["dollar_shock"], "month"]))
-    assert new_b == set(zip(old.loc[old["rule"] == "B", "country_name"], old.loc[old["rule"] == "B", "month"]))
+def test_the_live_warnings_are_the_backtests_chosen_row():
+    # the report (kpis.warnings) and the backtest's agreement at the chosen setting must match
+    kg = with_month(with_month([1.0] * N, 15, 0.2), 17, 0.1)
+    p = two_countries(with_month(flat(), 17, 20), weights={("854231", "MALAYSIA"): kg})
+    live = kpis.warnings(p, S)
+    sig = backtest.signals(p, S)
+    f = backtest.fired(sig, S["warning_threshold_pct"])
+    warn = backtest.agreement(sig, f, S["warning_kinds_needed"], S["warning_lookback_months"])
+    assert len(live) > 0
+    assert set(zip(live["country_name"], live["month"])) == set(zip(sig.loc[warn, "country_name"],
+                                                                    sig.loc[warn, "month"]))
 
 
 def test_dollar_shock_fires_on_a_drop_and_surge_on_a_jump():
@@ -122,7 +123,7 @@ def test_a_country_under_the_minimum_share_is_not_watched():
 def test_two_rules_of_the_same_kind_count_as_one_kind():
     # a collapse fires dollar_shock and dollar_decline (both "dollars") and share_drop
     p = two_countries(with_month(flat(), 17, 20), weights={("854231", "MALAYSIA"): [1.0] * N})
-    sig = backtest.signals(p, S["min_share_pct"], 80)
+    sig = backtest.signals(p, S)
     f = backtest.fired(sig, 50)
     at = (sig["month"] == "2021-06") & (sig["country_name"] == "MALAYSIA")
     kinds = {backtest.KINDS[r] for r in f if f.loc[at, r].any()}

@@ -276,3 +276,22 @@ the tool (marked "made in discussion"). Entries are never edited.
   Canada), weight and price can't count, so 3 kinds can rarely agree there.
 - The live report still uses Rule A or B until the switch is built (next step).
 
+## 2026-12-31: Chosen warning setting goes live (approved in discussion)
+
+- The 7 rules moved from the backtest into src/kpis.py; the backtest now uses that same
+  code, and a test checks the live warnings equal the backtest's chosen row.
+- The setting lives in kpis/kpis.yaml (X = 60%, 3 kinds, 2-month lookback, 80% weight
+  coverage, 5% minimum share). rule_a_months and rule_b_drop_pct removed; the old Rules A
+  and B remain as the two "dollars" rules.
+- Each warning lists the kinds that agreed and the numbers behind each, naming the rule
+  that fired ("below a year earlier 3 months in a row" or "vs 12-month average").
+- Risk tier logic unchanged; "active warning" now means the new warning.
+- Before vs after on the real data (Jan 2021 to Oct 2026): 1,030 old warning rows (897
+  product x country x months) became 665; 429 in both, 468 only in the old, 236 only in
+  the new. Weight is one of the agreeing kinds in 649 of the 665, so the new rule leans on
+  shipping weight, which is rough (air + ship only; a kilo is not a unit).
+- Latest month (Oct 2026): the same three Medium chokepoints as before (Canada rare gases;
+  Malaysia polysilicon and Qatar rare gases, both with an active warning). Dropped: amplifiers
+  from the Philippines (only Rule A had fired). Added: chip-making machines from the
+  Netherlands and Singapore (surges with weight and price or share).
+

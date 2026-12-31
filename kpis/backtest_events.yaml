@@ -13,17 +13,16 @@ settings:
   catch_window_months: 3            # start month + 3 more
   thresholds_pct: [30, 40, 50, 60, 70]   # X, for every rule that has one
   first_possible_month: "2021-01"   # rules need 12 months of history; data starts 2020-01
-  min_weight_coverage_pct: 80       # weight rules skip a pair where air + vessel carry less
-                                    #   than this share of its value (12 months before)
   agreement_levels: [1, 2, 3]       # a warning needs at least N kinds of signal
-  agreement_lookback_months: 2      # kinds count if they fired this month or the 2 before
+  # Approved here on Dec 30 and moved to kpis/kpis.yaml (same values) when the chosen setting
+  # went live: weight coverage 80%, lookback 2 months.
 
 # ---------- Candidate rules (approved Dec 30, 2026, before any of them was run) ----------
 # All only watch countries with at least min_share_pct (kpis/kpis.yaml) of a product's
 # imports over the previous 12 months, and need 12 months of history.
 rules:
-  dollar_decline: {kind: dollars, fires: "value below the same month a year earlier, 3 months in a row (today's Rule A)"}
-  dollar_shock:   {kind: dollars, fires: "value more than X% below its 12-month average (today's Rule B)"}
+  dollar_decline: {kind: dollars, fires: "value below the same month a year earlier, 3 months in a row (the old Rule A)"}
+  dollar_shock:   {kind: dollars, fires: "value more than X% below its 12-month average (the old Rule B)"}
   weight_decline: {kind: weight,  fires: "air + vessel kg below the same month a year earlier, 3 months in a row"}
   weight_shock:   {kind: weight,  fires: "air + vessel kg more than X% below its 12-month average"}
   price_jump:     {kind: price,   fires: "dollars per kg more than X% above the previous 12 months' dollars per kg"}

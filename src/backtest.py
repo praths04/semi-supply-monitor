@@ -28,9 +28,11 @@ from config import PROJECT_ROOT
 EVENTS_FILE = PROJECT_ROOT / "kpis" / "backtest_events.yaml"
 REPORT = PROJECT_ROOT / "docs" / "backtest.md"
 
-KINDS = {"dollar_decline": "dollars", "dollar_shock": "dollars", "weight_decline": "weight",
-         "weight_shock": "weight", "price_jump": "price", "share_drop": "share", "surge": "surge"}
+# The rules themselves live in src/kpis.py, so the backtest grades exactly what the report runs.
+KINDS = kpis.KINDS
+OLD_RULE_B_PCT = 50          # the setting the report used before the backtest, for comparison
 NEEDS_X = ["dollar_shock", "weight_shock", "price_jump", "share_drop", "surge"]
+pair_months, signals, fired, agreement = kpis.pair_months, kpis.signals, kpis.fired, kpis.agreement
 
 
 def load_events() -> dict:
@@ -39,88 +41,6 @@ def load_events() -> dict:
 
 def month_shift(month: str, n: int) -> str:
     return str(pd.Period(month, "M") + n)
-
-
-# ---------- Inputs: one row per product x country x month ----------
-
-def pair_months(trade: pd.DataFrame) -> pd.DataFrame:
-    """Imports, country rows, origin "all": dollars, air + vessel dollars, air + vessel kg."""
-    t = trade[(trade["flow"] == "imports") & (trade["origin"] == "all")
-              & (trade["row_type"] == "country")].copy()
-    t["modal_value"] = t["air_value_usd"].fillna(0) + t["vessel_value_usd"].fillna(0)
-    t["weight"] = t["air_weight_kg"].fillna(0) + t["vessel_weight_kg"].fillna(0)
-    return (t.groupby(["hs6", "product", "country_name", "month"], as_index=False)
-            .agg(value=("total_value_usd", "sum"), modal_value=("modal_value", "sum"),
-                 weight=("weight", "sum")))
-
-
-def _prior(s: pd.Series, how: str) -> pd.Series:
-    """The previous 12 months (not this one). NaN unless all 12 are there."""
-    r = s.shift(1).rolling(12, min_periods=12)
-    return r.sum() if how == "sum" else r.mean()
-
-
-def _three_down(s: pd.Series) -> pd.Series:
-    down = s < s.shift(12)              # False where either side is missing
-    return down & down.shift(1, fill_value=False) & down.shift(2, fill_value=False)
-
-
-def signals(pm: pd.DataFrame, min_share: float, min_coverage: float) -> pd.DataFrame:
-    """Every rule's ingredients per product x country x month. A month is watched when the
-    country had at least min_share of the product over the previous 12 months."""
-    months = pd.period_range(pm["month"].min(), pm["month"].max(), freq="M").astype(str)
-    totals = pm.groupby(["hs6", "month"])["value"].sum()
-    out = []
-    for (hs6, country), g in pm.groupby(["hs6", "country_name"]):
-        g = g.set_index("month").reindex(months)
-        total = totals.loc[hs6].reindex(months)
-        v, w, mv = g["value"], g["weight"], g["modal_value"]
-        present = v.notna()
-        prior_v, prior_total = _prior(v.fillna(0), "sum"), _prior(total, "sum")
-        share_before = 100 * prior_v / prior_total.where(prior_total > 0)
-        coverage = 100 * _prior(mv.fillna(0), "sum") / prior_v.where(prior_v > 0)
-        w_pos = w.where(w > 0)
-        prior_w = _prior(w.fillna(0), "sum")
-        f = pd.DataFrame({
-            "hs6": hs6, "product": g["product"].ffill().bfill(), "country_name": country,
-            "month": months, "value": v, "weight": w,
-            "watched": present & (share_before >= min_share),
-            "weight_ok": coverage >= min_coverage,
-            "share_before_pct": share_before,
-            "avg_value": _prior(v, "mean"), "avg_weight": _prior(w, "mean"),
-            "price": v / w_pos, "avg_price": prior_v / prior_w.where(prior_w > 0),
-            "share": v / total.where(total > 0), "avg_share": prior_v / prior_total.where(prior_total > 0),
-            "dollar_decline": _three_down(v), "weight_decline": _three_down(w),
-        }, index=months)
-        out.append(f.reset_index(drop=True))
-    return pd.concat(out, ignore_index=True)
-
-
-def fired(sig: pd.DataFrame, x: float) -> pd.DataFrame:
-    """True/False per rule per row, at threshold x (%). Only watched rows can fire;
-    weight-based rules also need enough weight coverage."""
-    k = x / 100
-    f = pd.DataFrame({
-        "dollar_decline": sig["dollar_decline"],
-        "dollar_shock": (sig["avg_value"] > 0) & (sig["value"] < sig["avg_value"] * (1 - k)),
-        "weight_decline": sig["weight_decline"] & sig["weight_ok"],
-        "weight_shock": sig["weight_ok"] & (sig["avg_weight"] > 0) & (sig["weight"] < sig["avg_weight"] * (1 - k)),
-        "price_jump": sig["weight_ok"] & (sig["price"] > sig["avg_price"] * (1 + k)),
-        "share_drop": (sig["avg_share"] > 0) & (sig["share"] < sig["avg_share"] * (1 - k)),
-        "surge": (sig["avg_value"] > 0) & (sig["value"] > sig["avg_value"] * (1 + k)),
-    }).fillna(False).astype(bool)
-    return f.mul(sig["watched"].fillna(False).astype(bool), axis=0)
-
-
-def agreement(sig: pd.DataFrame, f: pd.DataFrame, n: int, lookback: int) -> pd.Series:
-    """A warning in month m when some rule fires in m and at least n different kinds of
-    signal fired on that product x country in m or the `lookback` months before."""
-    kinds = pd.DataFrame({kind: f[[r for r in f if KINDS[r] == kind]].any(axis=1)
-                          for kind in dict.fromkeys(KINDS.values())})
-    keys = [sig["hs6"], sig["country_name"]]
-    recent = kinds.groupby(keys).transform(
-        lambda s: s.astype(int).rolling(lookback + 1, min_periods=1).max())
-    return (kinds.any(axis=1)) & (recent.sum(axis=1) >= n)
 
 
 # ---------- Scoring ----------
@@ -179,7 +99,8 @@ def summarize(scored: pd.DataFrame) -> dict:
 def run(pm: pd.DataFrame, settings: dict, events: dict):
     es = events["settings"]
     first, last = es["first_possible_month"], pm["month"].max()
-    sig = signals(pm, settings["min_share_pct"], es["min_weight_coverage_pct"])
+    lookback = settings["warning_lookback_months"]
+    sig = signals(pm, settings)
     results, singles, together = [], [], []
 
     def record(table, label, x, warn, **extra):
@@ -195,11 +116,12 @@ def run(pm: pd.DataFrame, settings: dict, events: dict):
         for rule in f:
             if rule in NEEDS_X or x == es["thresholds_pct"][0]:
                 record(singles, rule, x if rule in NEEDS_X else None, f[rule], kind=KINDS[rule])
-        if x == settings["rule_b_drop_pct"]:
-            record(singles, "today (A or B)", x, f["dollar_decline"] | f["dollar_shock"], kind="dollars")
+        if x == OLD_RULE_B_PCT:
+            record(singles, "old Rules A or B", x, f["dollar_decline"] | f["dollar_shock"], kind="dollars")
         for n in es["agreement_levels"]:
-            record(together, f"at least {n} kinds", x,
-                   agreement(sig, f, n, es["agreement_lookback_months"]), n=n)
+            record(together, f"at least {n} kinds", x, agreement(sig, f, n, lookback), n=n,
+                   chosen=(n == settings["warning_kinds_needed"]
+                           and x == settings["warning_threshold_pct"]))
     return pd.DataFrame(singles), pd.DataFrame(together), pd.concat(results, ignore_index=True), last
 
 
@@ -225,7 +147,7 @@ def report(singles, together, results, events, settings, last) -> str:
         f"to {last}, every month counted (including months with none).",
         f"- Only countries with at least {settings['min_share_pct']}% of a product's imports over "
         f"the previous 12 months are watched. Weight rules skip a pair where air + vessel carry "
-        f"under {es['min_weight_coverage_pct']}% of its value.",
+        f"under {settings['min_weight_coverage_pct']}% of its value.",
         "- The rules detect, they don't predict: Census publishes a month about 2 months later.", "",
         "## Each rule on its own", "",
         "| Rule | Kind | X | Events caught | Which | False alarms | Alerts a month |",
@@ -234,20 +156,22 @@ def report(singles, together, results, events, settings, last) -> str:
         x = "-" if r.x_pct is None or pd.isna(r.x_pct) else f"{int(r.x_pct)}%"
         lines.append(f"| {r.setting} | {r.kind} | {x} | {r.caught} of {r.events} | {r.which} | "
                      f"{r.false_alarms} of {r.controls} | {r.alerts_per_month} |")
-    lines += ["", "\"today (A or B)\" is the live setting in kpis/kpis.yaml: Rule A or Rule B at "
-              f"{settings['rule_b_drop_pct']}%.", ""]
+    lines += ["", "\"old Rules A or B\" is what the report used before the backtest: Rule A or "
+              f"Rule B at {OLD_RULE_B_PCT}%.", ""]
     lines += ["X is the threshold: how far below (or, for price_jump and surge, above) its "
               "12-month level a month must be. dollar_decline and weight_decline have no X.", "",
               "## Rules together: at least N kinds of signal must agree", "",
               "Kinds: dollars (dollar_decline or dollar_shock), weight (weight_decline or "
               "weight_shock), price, share, surge. A warning needs a rule firing this month and "
               f"at least N different kinds firing on that product x country this month or the "
-              f"{es['agreement_lookback_months']} months before. X applies to every rule that has one.", "",
+              f"{settings['warning_lookback_months']} months before. X applies to every rule that has one. "
+              "**(chosen)** marks the live setting in kpis/kpis.yaml.", "",
               "| N | X | Events caught | Which | False alarms | Alerts a month |", "|---|---|---|---|---|---|"]
     for r in together.itertuples():
-        lines.append(f"| {r.n} | {int(r.x_pct)}% | {r.caught} of {r.events} | {r.which} | "
+        mark = " **(chosen)**" if r.chosen else ""
+        lines.append(f"| {r.n}{mark} | {int(r.x_pct)}% | {r.caught} of {r.events} | {r.which} | "
                      f"{r.false_alarms} of {r.controls} | {r.alerts_per_month} |")
-    mid = es["thresholds_pct"][len(es["thresholds_pct"]) // 2]
+    mid = settings["warning_threshold_pct"]
     lines += ["", f"## Each event: which rules fired (X = {mid}%)", "",
               "First warning month in the catch window; \"-\" = none.", "",
               "| Event | Product | Country | Start | Share before | Watched | Dollars vs 12 months before | "

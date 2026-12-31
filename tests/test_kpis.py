@@ -17,15 +17,20 @@ def months(start="2024-01", n=24):
     return [str(pd.Period(start, "M") + i) for i in range(n)]
 
 
-def trade(values: dict, flow="imports", hs6="854232", product="Memory", extra=()):
-    """values: {country: [one value per month]} for months from 2024-01."""
+def trade(values: dict, flow="imports", hs6="854232", product="Memory", extra=(),
+          weights: dict | None = None, by_air: float = 1.0):
+    """values: {country: [one value per month]} for months from 2024-01. weights: the same in
+    kg (default 1 kg per $100). by_air: the part of the value that travels by air."""
     rows = []
     for country, series in values.items():
-        for m, v in zip(months(n=len(series)), series):
-            rows.append((flow, hs6, product, country, m, float(v), "all", "country"))
-    rows += list(extra)
+        kg = (weights or {}).get(country, [v / 100 for v in series])
+        for m, v, w in zip(months(n=len(series)), series, kg):
+            rows.append((flow, hs6, product, country, m, float(v), "all", "country",
+                         float(v) * by_air, 0.0, float(w), 0.0))
+    rows += [tuple(r) + (0.0, 0.0, 0.0, 0.0) for r in extra]
     return pd.DataFrame(rows, columns=["flow", "hs6", "product", "country_name", "month",
-                                       "total_value_usd", "origin", "row_type"])
+                                       "total_value_usd", "origin", "row_type", "air_value_usd",
+                                       "vessel_value_usd", "air_weight_kg", "vessel_weight_kg"])
 
 
 def latest(values, kpi):
@@ -64,7 +69,7 @@ def test_only_all_origins_and_country_rows_are_counted():
     extra = [("exports", "854232", "Memory", "TAIWAN", m, 999.0, "domestic", "country") for m in months(n=12)]
     extra += [("imports", "854232", "Memory", "ASIA", m, 999.0, "all", "grouping") for m in months(n=12)]
     t = pd.concat([trade({"TAIWAN": [30] * 12}), trade({"TAIWAN": [10] * 12}, flow="exports")])
-    values, _, _ = run(pd.concat([t, pd.DataFrame(extra, columns=t.columns)]))
+    values, _, _ = run(pd.concat([t, pd.DataFrame(extra, columns=t.columns[:8])]))
     assert latest(values, "import_dependence").iloc[0]["value"] == 75.0          # 30 / (30 + 10)
     assert latest(values, "import_concentration").iloc[0]["value"] == 100.0       # ASIA ignored
 
@@ -80,19 +85,42 @@ def test_utilization_change_is_against_the_same_month_a_year_earlier():
     assert latest(values, "capacity_utilization_change").iloc[0]["value"] == 2.5   # 80.5 - 78.0
 
 
-def test_rule_a_needs_three_year_over_year_declines_in_a_row():
-    two = [100] * 12 + [100] * 9 + [100, 90, 90]            # only the last 2 months below a year ago
-    three = [100] * 12 + [100] * 9 + [90, 90, 90]
-    _, _, warned2 = run(trade({"TAIWAN": two, "KOREA": [100] * 24}))
-    _, _, warned3 = run(trade({"TAIWAN": three, "KOREA": [100] * 24}))
-    assert "A" not in set(warned2[warned2["month"] == "2025-12"]["rule"])
-    assert "A" in set(warned3[(warned3["month"] == "2025-12") & (warned3["country_name"] == "TAIWAN")]["rule"])
+def test_a_warning_needs_three_kinds_of_signal_to_agree():
+    # Taiwan collapses: dollars, kilos and share all fall (3 kinds) -> warning
+    collapse = [100] * 12 + [20]
+    _, _, three = run(trade({"TAIWAN": collapse, "KOREA": [100] * 13}))
+    assert set(three["country_name"]) == {"TAIWAN"} and three.iloc[0]["n_kinds"] == 3
+    # same dollars, but the kilos hold steady: only dollars and share (2 kinds) -> no warning
+    _, _, two = run(trade({"TAIWAN": collapse, "KOREA": [100] * 13}, weights={"TAIWAN": [1.0] * 13}))
+    assert two.empty
 
 
-def test_rule_b_fires_only_more_than_50_percent_below_the_12_month_average():
-    _, _, at_45 = run(trade({"TAIWAN": [100] * 12 + [45], "KOREA": [100] * 13}))
-    _, _, at_60 = run(trade({"TAIWAN": [100] * 12 + [60], "KOREA": [100] * 13}))
-    assert set(at_45["rule"]) == {"B"} and at_60.empty
+def test_a_warning_says_which_kinds_agreed_and_why():
+    _, _, warned = run(trade({"TAIWAN": [100] * 12 + [20], "KOREA": [100] * 13}))
+    w = warned.iloc[0]
+    assert w["kinds"] == "dollars, weight, share"
+    assert "dollars: $0.0M vs $0.0M avg (-80%)" in w["detail"] and "weight:" in w["detail"]
+    assert "share: 16.7% vs 50.0% (-67%)" in w["detail"]
+
+
+def test_a_kind_from_the_2_months_before_still_counts():
+    # kilos fall two months before the dollars do (and stay down)
+    kg = [1.0] * 12 + [0.2, 0.2, 0.2]
+    _, _, warned = run(trade({"TAIWAN": [100] * 14 + [20], "KOREA": [100] * 15}, weights={"TAIWAN": kg}))
+    last = warned[warned["month"] == "2025-03"]
+    assert len(last) == 1 and "weight" in last.iloc[0]["kinds"]
+
+
+def test_moderate_drops_under_the_threshold_dont_warn():
+    # 50% below normal is under the 60% threshold for every kind
+    _, _, warned = run(trade({"TAIWAN": [100] * 12 + [50], "KOREA": [100] * 13}))
+    assert warned.empty
+
+
+def test_weight_and_price_need_enough_air_and_vessel():
+    # only half the value travels by air or ship: weight can't count, so only 2 kinds
+    _, _, warned = run(trade({"TAIWAN": [100] * 12 + [20], "KOREA": [100] * 13}, by_air=0.5))
+    assert warned.empty
 
 
 def test_tiny_countries_dont_trigger_warnings():
@@ -115,5 +143,5 @@ def test_a_collapse_cant_lower_a_countrys_own_risk_tier():
     t = trade({"QATAR": [26] * 12 + [0], "CANADA": [74] * 13})
     values, _, warned = run(t)
     risk = latest(values, "chokepoint_risk").set_index("entity")
-    assert set(warned["rule"]) == {"B"}
+    assert set(warned["country_name"]) == {"QATAR"}
     assert risk.loc["QATAR", "label"] == "Medium" and risk.loc["QATAR", "value"] == 26.0

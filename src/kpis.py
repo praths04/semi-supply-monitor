@@ -4,7 +4,7 @@ Compute the KPIs defined in kpis/kpis.yaml from the clean and joined tables.
 Outputs (in data/kpis/):
     kpi_values.parquet       one tidy table: kpi | product | entity | period | value | unit | as_of
     country_shares.parquet   every country's share of each product's imports (12 months)
-    warnings.parquet         every early warning that fired: product | country | month | rule
+    warnings.parquet         every early warning: product | country | month | kinds agreeing | why
     kpi_summary.md           the latest values, readable
 
 Usage:
@@ -104,42 +104,144 @@ def dependence(monthly: pd.DataFrame, window: int, as_of: str) -> list[dict]:
 
 
 # ---------- Early warnings ----------
+# Seven rules, grouped into five kinds of signal. A warning needs at least
+# `warning_kinds_needed` kinds to agree (this month or the `warning_lookback_months` before).
+# Chosen from the backtest (docs/backtest.md, decision log Dec 30, 2026).
 
-def warnings(monthly: pd.DataFrame, shares: pd.DataFrame, s: dict) -> pd.DataFrame:
-    """Rule A: below the same month a year earlier for N months in a row. Rule B: more than
-    X% below the previous 12 months' average. Only for countries with at least the minimum
-    share over the 12 months BEFORE the month (so a sudden drop doesn't hide itself)."""
-    imports = monthly[monthly["flow"] == "imports"].copy()
-    value = imports.set_index(["hs6", "country_name", "month"])["total_value_usd"]
-    share = shares.set_index(["hs6", "country_name", "period"])["share_pct"]
-    product = imports.drop_duplicates("hs6").set_index("hs6")["product"]
+KINDS = {"dollar_decline": "dollars", "dollar_shock": "dollars", "weight_decline": "weight",
+         "weight_shock": "weight", "price_jump": "price", "share_drop": "share", "surge": "surge"}
+
+
+def pair_months(trade: pd.DataFrame) -> pd.DataFrame:
+    """Imports, country rows, origin "all", per product x country x month: dollars,
+    air + vessel dollars, air + vessel kg (missing weight columns count as 0)."""
+    t = trade[(trade["flow"] == "imports") & (trade["origin"] == "all")
+              & (trade["row_type"] == "country")].copy()
+    col = lambda c: t[c].fillna(0) if c in t else 0
+    t["modal_value"] = col("air_value_usd") + col("vessel_value_usd")
+    t["weight"] = col("air_weight_kg") + col("vessel_weight_kg")
+    return (t.groupby(["hs6", "product", "country_name", "month"], as_index=False)
+            .agg(value=("total_value_usd", "sum"), modal_value=("modal_value", "sum"),
+                 weight=("weight", "sum")))
+
+
+def _prior(s: pd.Series, how: str) -> pd.Series:
+    """The previous 12 months (not this one). NaN unless all 12 are there."""
+    r = s.shift(1).rolling(12, min_periods=12)
+    return r.sum() if how == "sum" else r.mean()
+
+
+def _declines(s: pd.Series, n: int) -> pd.Series:
+    down = s < s.shift(12)              # False where either side is missing
+    out = down.copy()
+    for i in range(1, n):
+        out &= down.shift(i, fill_value=False)
+    return out
+
+
+def signals(pm: pd.DataFrame, s: dict) -> pd.DataFrame:
+    """Every rule's ingredients per product x country x month. A month is watched when the
+    country had at least min_share_pct of the product over the previous 12 months."""
+    months = pd.period_range(pm["month"].min(), pm["month"].max(), freq="M").astype(str)
+    totals = pm.groupby(["hs6", "month"])["value"].sum()
     out = []
-    for (hs6, country), g in imports.groupby(["hs6", "country_name"]):
-        for month in sorted(g["month"]):
-            before = share.get((hs6, country, months_back(month, 1)))
-            if before is None or pd.isna(before) or before < s["min_share_pct"]:
-                continue
-            now = value.get((hs6, country, month), 0)
-            # Rule A: year-over-year down for N months in a row
-            down = []
-            for i in range(s["rule_a_months"]):
-                m = months_back(month, i)
-                this, last_year = value.get((hs6, country, m)), value.get((hs6, country, months_back(m, 12)))
-                down.append(this is not None and last_year is not None and this < last_year)
-            if all(down):
-                out.append({"hs6": hs6, "product": product[hs6], "country_name": country, "month": month,
-                            "rule": "A", "share_pct": round(before, 2),
-                            "detail": f"below the same month a year earlier, {s['rule_a_months']} months in a row"})
-            # Rule B: a sudden shock vs the previous 12 months' average
-            history = [value.get((hs6, country, months_back(month, i))) for i in range(1, 13)]
-            if all(h is not None for h in history):
-                average = sum(history) / 12
-                if average > 0 and now < average * (1 - s["rule_b_drop_pct"] / 100):
-                    out.append({"hs6": hs6, "product": product[hs6], "country_name": country,
-                                "month": month, "rule": "B", "share_pct": round(before, 2),
-                                "detail": f"${now / 1e6:.1f}M vs a 12-month average of ${average / 1e6:.1f}M "
-                                          f"({100 * (1 - now / average):.0f}% below)"})
-    return pd.DataFrame(out, columns=["hs6", "product", "country_name", "month", "rule", "share_pct", "detail"])
+    for (hs6, country), g in pm.groupby(["hs6", "country_name"]):
+        g = g.set_index("month").reindex(months)
+        total = totals.loc[hs6].reindex(months)
+        v, w, mv = g["value"], g["weight"], g["modal_value"]
+        prior_v, prior_total, prior_w = (_prior(v.fillna(0), "sum"), _prior(total, "sum"),
+                                         _prior(w.fillna(0), "sum"))
+        share_before = 100 * prior_v / prior_total.where(prior_total > 0)
+        coverage = 100 * _prior(mv.fillna(0), "sum") / prior_v.where(prior_v > 0)
+        out.append(pd.DataFrame({
+            "hs6": hs6, "product": g["product"].ffill().bfill(), "country_name": country,
+            "month": months, "value": v, "weight": w,
+            "watched": v.notna() & (share_before >= s["min_share_pct"]),
+            "weight_ok": coverage >= s["min_weight_coverage_pct"],
+            "share_before_pct": share_before,
+            "avg_value": _prior(v, "mean"), "avg_weight": _prior(w, "mean"),
+            "price": v / w.where(w > 0), "avg_price": prior_v / prior_w.where(prior_w > 0),
+            "share": v / total.where(total > 0), "avg_share": prior_v / prior_total.where(prior_total > 0),
+            "dollar_decline": _declines(v, s["decline_months"]),
+            "weight_decline": _declines(w, s["decline_months"]),
+        }, index=months).reset_index(drop=True))
+    return pd.concat(out, ignore_index=True)
+
+
+def fired(sig: pd.DataFrame, x: float) -> pd.DataFrame:
+    """True/False per rule per row, at threshold x (%). Only watched rows can fire; the
+    weight-based rules (weight and price) also need enough air + vessel coverage."""
+    k = x / 100
+    f = pd.DataFrame({
+        "dollar_decline": sig["dollar_decline"],
+        "dollar_shock": (sig["avg_value"] > 0) & (sig["value"] < sig["avg_value"] * (1 - k)),
+        "weight_decline": sig["weight_decline"] & sig["weight_ok"],
+        "weight_shock": sig["weight_ok"] & (sig["avg_weight"] > 0) & (sig["weight"] < sig["avg_weight"] * (1 - k)),
+        "price_jump": sig["weight_ok"] & (sig["price"] > sig["avg_price"] * (1 + k)),
+        "share_drop": (sig["avg_share"] > 0) & (sig["share"] < sig["avg_share"] * (1 - k)),
+        "surge": (sig["avg_value"] > 0) & (sig["value"] > sig["avg_value"] * (1 + k)),
+    }).fillna(False).astype(bool)
+    return f.mul(sig["watched"].fillna(False).astype(bool), axis=0)
+
+
+def kinds_fired(sig: pd.DataFrame, f: pd.DataFrame, lookback: int):
+    """Per row: which kinds fired this month, and which fired this month or `lookback` before."""
+    now = pd.DataFrame({kind: f[[r for r in f if KINDS[r] == kind]].any(axis=1)
+                        for kind in dict.fromkeys(KINDS.values())})
+    recent = now.groupby([sig["hs6"], sig["country_name"]]).transform(
+        lambda c: c.astype(int).rolling(lookback + 1, min_periods=1).max()).astype(bool)
+    return now, recent
+
+
+def agreement(sig: pd.DataFrame, f: pd.DataFrame, n: int, lookback: int) -> pd.Series:
+    """A warning when some rule fires this month and at least n different kinds fired on that
+    product x country this month or the `lookback` months before."""
+    now, recent = kinds_fired(sig, f, lookback)
+    return now.any(axis=1) & (recent.sum(axis=1) >= n)
+
+
+def _why(r, rules: pd.Series, kind: str, fired_now: bool, s: dict) -> str:
+    """The numbers behind one kind, naming the rule that fired."""
+    if not fired_now:
+        return f"{kind}: earlier"
+    pct = lambda a, b: f"{100 * (a / b - 1):+.0f}%"
+    n = s["decline_months"]
+    parts = []
+    if rules["dollar_shock"] or rules["surge"]:
+        parts.append(f"${r.value / 1e6:.1f}M vs ${r.avg_value / 1e6:.1f}M avg ({pct(r.value, r.avg_value)})")
+    if kind == "dollars" and rules["dollar_decline"]:
+        parts.append(f"below a year earlier {n} months in a row")
+    if kind == "weight":
+        if rules["weight_shock"]:
+            parts = [f"{r.weight / 1e3:,.1f}t vs {r.avg_weight / 1e3:,.1f}t avg ({pct(r.weight, r.avg_weight)})"]
+        if rules["weight_decline"]:
+            parts.append(f"kilos below a year earlier {n} months in a row")
+    if kind == "price":
+        parts = [f"${r.price:,.0f}/kg vs ${r.avg_price:,.0f}/kg ({pct(r.price, r.avg_price)})"]
+    if kind == "share":
+        parts = [f"{100 * r.share:.1f}% vs {100 * r.avg_share:.1f}% ({pct(r.share, r.avg_share)})"]
+    return f"{kind}: " + ", ".join(parts)
+
+
+WARNING_COLUMNS = ["hs6", "product", "country_name", "month", "kinds", "n_kinds", "share_pct", "detail"]
+
+
+def warnings(pm: pd.DataFrame, s: dict) -> pd.DataFrame:
+    """One row per product x country x month with a warning: which kinds agreed, and the
+    numbers behind each (vs its 12-month level). "earlier" = fired in the 2 months before."""
+    sig = signals(pm, s)
+    f = fired(sig, s["warning_threshold_pct"])
+    now, recent = kinds_fired(sig, f, s["warning_lookback_months"])
+    warn = now.any(axis=1) & (recent.sum(axis=1) >= s["warning_kinds_needed"])
+    out = []
+    for i in sig.index[warn]:
+        r = sig.loc[i]
+        kinds = [k for k in recent.columns if recent.at[i, k]]
+        out.append({"hs6": r.hs6, "product": r["product"], "country_name": r.country_name,
+                    "month": r.month, "kinds": ", ".join(kinds), "n_kinds": len(kinds),
+                    "share_pct": round(float(r.share_before_pct), 2),
+                    "detail": "; ".join(_why(r, f.loc[i], k, bool(now.at[i, k]), s) for k in kinds)})
+    return pd.DataFrame(out, columns=WARNING_COLUMNS)
 
 
 def tier(share_pct: float, warned: bool, s: dict) -> str:
@@ -199,7 +301,7 @@ def compute(trade: pd.DataFrame, fed: pd.DataFrame, companies: pd.DataFrame, cfg
     monthly = monthly_trade(trade)
     as_of = monthly["month"].max()
     shares = country_shares(monthly, s["window_months"])
-    warned = warnings(monthly, shares, s)
+    warned = warnings(pair_months(trade), s)
     rows = (concentration(shares, as_of) + dependence(monthly, s["window_months"], as_of)
             + chokepoints(shares, warned, s, as_of) + utilization(fed)
             + days_of_inventory(companies, s["days_per_quarter"]))
@@ -262,9 +364,11 @@ def summary(values: pd.DataFrame, warned: pd.DataFrame) -> str:
     if len(warned):
         last = warned["month"].max()
         recent = warned[warned["month"] == last]
-        lines += [f"## Early warnings in {last}", "", "| Product | Country | Rule | Share | Detail |",
-                  "|---|---|---|---|---|"]
-        lines += [f"| {r.product} | {r.country_name} | {r.rule} | {r.share_pct:.1f}% | {r.detail} |"
+        lines += [f"## Early warnings in {last}", "",
+                  "A warning needs at least 3 kinds of signal to agree (this month or the 2 before); "
+                  "each is compared with its 12-month level.", "",
+                  "| Product | Country | Kinds agreeing | Share | Why |", "|---|---|---|---|---|"]
+        lines += [f"| {r.product} | {r.country_name} | {r.kinds} | {r.share_pct:.1f}% | {r.detail} |"
                   for r in recent.itertuples()]
         lines.append("")
     lines += ["Trade values are in dollars: when prices jump, shares and trends partly reflect "

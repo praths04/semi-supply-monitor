@@ -7,9 +7,15 @@
 
 settings:
   window_months: 12            # concentration and dependence use the last 12 months
-  rule_a_months: 3             # Rule A: down year-over-year this many months in a row
-  rule_b_drop_pct: 50          # Rule B: a month more than this % below its 12-month average
-                               #   (a starting point, to be tuned in the backtest)
+  # Early warnings: chosen from the backtest (docs/backtest.md; decision log, Dec 30, 2026)
+  warning_threshold_pct: 60    # X: how far below (or, for price and surge, above) its
+                               #   12-month level a month must be
+  warning_kinds_needed: 3      # kinds of signal that must agree: dollars, weight, price,
+                               #   share, surge
+  warning_lookback_months: 2   # a kind counts if it fired this month or the 2 before
+  decline_months: 3            # dollar and weight declines: below a year earlier N months in a row
+  min_weight_coverage_pct: 80  # weight and price only where air + vessel carry at least this
+                               #   share of the value (12 months before)
   min_share_pct: 5             # warnings only for countries with at least this share of a
                                #   product's imports over the previous 12 months
   days_per_quarter: 91
@@ -57,9 +63,13 @@ kpis:
     source: trade_capacity
     unit: "warnings"
     definition: >
-      Rule A: imports of a product from a country are below the same month a year earlier
-      for 3 months in a row. Rule B: one month is more than 50% below that country's
-      12-month average. Only for countries with at least 5% of the product's imports.
+      A warning on a product x country when at least 3 of 5 kinds of signal agree, this
+      month or the 2 before. Dollars: imports below the same month a year earlier 3 months
+      in a row, or more than 60% below their 12-month average. Weight: the same on air +
+      vessel kilos. Price: dollars per kilo more than 60% above the previous 12 months'.
+      Share: the country's share more than 60% below its 12-month share. Surge: dollars more
+      than 60% above their 12-month average. Only for countries with at least 5% of the
+      product's imports; weight and price only where air + vessel carry 80% of the value.
   chokepoint_risk:
     decision: [1, 3]
     source: trade_capacity

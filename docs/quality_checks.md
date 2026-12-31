@@ -352,8 +352,11 @@ The KPIs in kpis/kpis.yaml, on tiny made-up tables where every answer is known.
 | **Only "all" origins and country rows are counted** | No double-counted exports, no regional totals |
 | Days of inventory = inventory / cost of goods x 91 | Micron 2026Q3: 131.4 days |
 | Utilization change is against the same month a year earlier | |
-| Rule A needs three year-over-year declines in a row | Two isn't enough |
-| Rule B fires only more than 50% below the 12-month average | 45% of normal fires; 60% doesn't |
+| A warning needs three kinds of signal to agree | A collapse in dollars, kilos and share warns; the same dollars with steady kilos (2 kinds) don't |
+| A warning says which kinds agreed and why | Kinds listed, with each number vs its 12-month level |
+| A kind from the 2 months before still counts | Kilos falling 2 months before the dollars count toward the 3 |
+| Moderate drops under the threshold don't warn | 50% below normal is under 60% |
+| Weight and price need enough air and vessel | Half the value by air or ship: weight can't count |
 | Tiny countries don't trigger warnings | Under 5% share |
 | Risk tiers | High / Medium / Low, by the rules in the config |
 | **A collapse can't lower a country's own risk tier** | Found on real data: Qatar, rare gases |
@@ -362,7 +365,7 @@ The KPIs in kpis/kpis.yaml, on tiny made-up tables where every answer is known.
 
 | Test | What it proves |
 |---|---|
-| Rules 1 and 2 are today's Rules A and B | The backtest's dollar rules give the same warnings as kpis.py (also checked on the real data: all 1,030 identical) |
+| The live warnings are the backtest's chosen row | The report's warnings equal the backtest's "3 kinds at 60%" exactly (also checked on the real data: 665 identical). Before the switch, the backtest's dollar rules also reproduced the old Rules A/B: all 1,030 identical |
 | Dollar shock fires on a drop, surge on a jump | Flat data fires nothing |
 | Weight shock fires when kilos fall but dollars don't | |
 | Price jump fires when each kilo costs much more | Same dollars, half the kilos |
