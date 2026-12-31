@@ -219,3 +219,60 @@ the tool (marked "made in discussion"). Entries are never edited.
   sudden collapse can't lower a country's own tier (found on real data: Qatar, rare gases).
 - Trade KPIs use origin "all" and country rows only.
 
+## 2026-12-30: Backtest / events and definitions (made in discussion)
+
+- Four real disruptions, chosen and approved before the backtest was built, each with
+  sources and a start month (kpis/backtest_events.yaml): Ukraine neon halt (rare gases from
+  Ukraine, 2022-03), Malaysia lockdown (three chip codes from Malaysia, 2021-06), Shanghai
+  lockdown (four chip codes from China, 2022-04), Renesas Naka fire (processors from Japan,
+  2021-03; expected in advance NOT to be caught, because Japan is under the 5% minimum).
+- Left out: the 2021 chip shortage as a whole (demand-driven; imports rose, so there is no
+  drop to test).
+- Caught = a warning on the event's product x country in the start month or the 3 months
+  after it; the lag is the months from the start to that warning. Alert load = average
+  warnings a month over every month the rules can run (Jan 2021 on).
+- Rule B is shown at 30, 40, 50, 60 and 70%; the person picks the threshold from the table.
+- Transparency note: while writing the events file I looked at the monthly values around
+  the events (to check the product codes and shares). The events, start months and the
+  definition of "caught" were not changed after that; they are exactly the ones approved.
+
+## 2026-12-30: Backtest result and what follows (made in discussion)
+
+- Result at every Rule B threshold (30-70%): 1 of 4 events caught, and that one weakly
+  (amplifiers from Malaysia, Rule A, while imports in the window were up 10%). In dollars,
+  imports from the affected country ROSE 10-60% during every event, so rules that look for
+  falling imports had nothing to see. The threshold changed only the alert load.
+- Decision: don't pick a threshold yet. Instead test several kinds of rule (dollars,
+  shipping weight, price per kilo, share) through the same backtest and choose from one
+  table. The candidate rules are written down and approved BEFORE they are run, like the
+  events, so a rule can't "win" by being invented after seeing the results.
+- 280429 relabeled "Rare gases except argon (mostly helium; includes neon)": the code
+  includes helium, which is most of its dollars (docs/data_notes.md).
+
+## 2026-12-30: Backtest round 2 / what was pre-registered (made in discussion)
+
+- Approved before running: 4 more events (Russia's noble-gas export licensing 2022-06;
+  Ho Chi Minh City lockdown 2021-07; U.S. 50% tariff on Chinese chips, polysilicon and
+  wafers 2025-01; Taiwan earthquake 2024-04 as a CONTROL, where a warning is a false alarm),
+  7 candidate rules (dollar decline/shock, weight decline/shock, price per kg jump, share
+  drop, surge), thresholds 30-70%, and agreement levels N = 1, 2, 3 kinds of signal (rule
+  A and rule B are one kind; kinds count if they fired in the month or the 2 before).
+- Weight rules skip a pair where air + vessel carry under 80% of its value.
+- Quantity-based rules left out: not pulled, may not exist at 6 digits, units differ.
+- Check before running: the backtest's dollar rules reproduce kpis.py's 1,030 warnings exactly.
+- No setting chosen yet; the person decides from docs/backtest.md.
+
+## 2026-12-30: Warning setting chosen from the backtest (decided by the reviewer)
+
+- Chosen: a warning needs at least 3 kinds of signal to agree (dollars, weight, price,
+  share, surge; this month or the 2 before), with X = 60% for every rule that has one.
+- Backtest: 4 of 7 events caught, 9.5 alerts a month, vs today's Rule A or B at 50%:
+  3 of 7 (one weak) and 12.8 a month. The control (Taiwan earthquake 2024) raised a false
+  alarm under every setting, this one included.
+- Not the single best row on purpose (70% was quieter): with 43 settings tried on 7 events,
+  the best-looking row flatters itself; a middle setting is less likely to be luck. To be
+  judged on new events as they happen.
+- Known gap: where air + vessel carry under 80% of a product's value (e.g. rare gases from
+  Canada), weight and price can't count, so 3 kinds can rarely agree there.
+- The live report still uses Rule A or B until the switch is built (next step).
+

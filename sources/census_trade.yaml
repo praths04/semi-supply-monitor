@@ -30,7 +30,7 @@ start_month: "2020-01"
 products:
   "280461": {stage: Materials, name: "Polysilicon (>=99.99% silicon)"}
   "381800": {stage: Materials, name: "Doped silicon wafers / elements for electronics"}
-  "280429": {stage: Materials, name: "Rare gases (neon, krypton, xenon)"}
+  "280429": {stage: Materials, name: "Rare gases except argon (mostly helium; includes neon)"}   # HS 2804.29: helium (2804.29.0010) + other rare gases; helium is most of the dollars
   "848620": {stage: Equipment, name: "Machines for making semiconductor devices / ICs"}
   "854231": {stage: Finished chips, name: "Processors and controllers"}
   "854232": {stage: Finished chips, name: "Memory"}

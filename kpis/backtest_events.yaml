@@ -1,0 +1,151 @@
+# ============================================================================
+# Backtest events: real supply disruptions the early-warning rules should notice.
+# Chosen and approved Dec 30, 2026, BEFORE the backtest was built (docs/decision_log.md).
+# Do not add, drop or move an event after seeing results; if one must change, log why.
+#
+# "Caught" = a warning on one of the event's product x country pairs in the start month or
+# the 3 months after it. The lag is months from the start to that warning. For a control
+# event (nothing serious happened), a warning in that window is a false alarm.
+# Used by src/backtest.py.
+# ============================================================================
+
+settings:
+  catch_window_months: 3            # start month + 3 more
+  thresholds_pct: [30, 40, 50, 60, 70]   # X, for every rule that has one
+  first_possible_month: "2021-01"   # rules need 12 months of history; data starts 2020-01
+  min_weight_coverage_pct: 80       # weight rules skip a pair where air + vessel carry less
+                                    #   than this share of its value (12 months before)
+  agreement_levels: [1, 2, 3]       # a warning needs at least N kinds of signal
+  agreement_lookback_months: 2      # kinds count if they fired this month or the 2 before
+
+# ---------- Candidate rules (approved Dec 30, 2026, before any of them was run) ----------
+# All only watch countries with at least min_share_pct (kpis/kpis.yaml) of a product's
+# imports over the previous 12 months, and need 12 months of history.
+rules:
+  dollar_decline: {kind: dollars, fires: "value below the same month a year earlier, 3 months in a row (today's Rule A)"}
+  dollar_shock:   {kind: dollars, fires: "value more than X% below its 12-month average (today's Rule B)"}
+  weight_decline: {kind: weight,  fires: "air + vessel kg below the same month a year earlier, 3 months in a row"}
+  weight_shock:   {kind: weight,  fires: "air + vessel kg more than X% below its 12-month average"}
+  price_jump:     {kind: price,   fires: "dollars per kg more than X% above the previous 12 months' dollars per kg"}
+  share_drop:     {kind: share,   fires: "the country's share of the product that month more than X% below its 12-month share"}
+  surge:          {kind: surge,   fires: "value more than X% above its 12-month average (stockpiling or a demand boom)"}
+
+events:
+  - id: ukraine_neon
+    name: Ukraine neon halt (Russian invasion)
+    products: ["280429"]            # rare gases except argon; Ukraine ships neon, not helium
+    country: UKRAINE
+    start: "2022-03"                # first full month after the Feb 24 invasion
+    what_happened: >
+      Cryoin (Odessa) halted on Feb 24, 2022; by Mar 11 Cryoin and Ingas, the two main
+      Ukrainian neon purifiers, could not produce.
+    sources:
+      - https://www.usitc.gov/publications/332/executive_briefings/ebot_decarlo_goodman_ukraine_neon_and_semiconductors.pdf
+      - https://news.cgtn.com/news/2022-03-12/Russia-Ukraine-conflict-halts-half-of-world-s-neon-output-for-chips-18kWjSpDpKw/index.html
+    expectation: >
+      USITC says Ukraine produced nearly all the ultra-high-purity neon the U.S. imported,
+      so this pair should be watched (share at least 5%).
+
+  - id: malaysia_lockdown
+    name: Malaysia nationwide lockdown
+    products: ["854231", "854233", "854239"]   # processors, amplifiers, other ICs
+    country: MALAYSIA
+    start: "2021-06"
+    what_happened: >
+      Nationwide lockdown from June 2021; electronics plants allowed at 60% capacity;
+      STMicroelectronics' Muar assembly plant closed for 11 days.
+    sources:
+      - https://mof.gov.my/portal/en/news/press-release/continued-opening-of-specific-economic-sectors-crucial-to-supply-chain-for-essential-products-services
+      - https://www.freemalaysiatoday.com/category/nation/2021/08/24/us-car-makers-hit-by-malaysian-chip-shortage
+    expectation: Malaysia is a major U.S. chip supplier, so these pairs should be watched.
+
+  - id: shanghai_lockdown
+    name: Shanghai lockdown
+    products: ["854231", "854232", "854233", "854239"]   # all four chip codes
+    country: CHINA
+    start: "2022-04"                # lockdown from Apr 5, 2022
+    what_happened: >
+      Month-long lockdown from Apr 5, 2022 closed factories; SMIC and Hua Hong were among
+      the chipmakers affected.
+    sources:
+      - https://www.tomshardware.com/news/china-chip-output-declines-in-wake-of-covid-19-lockdowns
+    expectation: China's share of U.S. chip imports is small for some codes; some pairs may be below 5%.
+
+  - id: renesas_fire
+    name: Renesas Naka factory fire
+    products: ["854231"]            # processors and controllers (car microcontrollers)
+    country: JAPAN
+    start: "2021-03"                # fire on Mar 19, 2021
+    what_happened: >
+      Fire on Mar 19, 2021; capacity just under 10% of normal by Apr 17, back to 88% by
+      the end of May.
+    sources:
+      - https://www.businesswire.com/news/home/20210419005722/en
+      - https://www.renesas.com/en/about/press-room/update-9-notice-regarding-semiconductor-manufacturing-factory-naka-factory-fire-production-capacity
+    expectation: >
+      Written down before running: likely NOT caught. Japan probably has under 5% of U.S.
+      processor imports, so the rules don't watch it. A test of the known blind spot.
+
+  # ---------- Added Dec 30, 2026, approved before any data for them was looked at ----------
+  - id: russia_gas_curbs
+    name: Russia's export licensing for noble gases
+    products: ["280429"]
+    country: RUSSIA
+    start: "2022-06"                # licensing from Jun 2, 2022 to Dec 31, 2022
+    what_happened: >
+      Russia limited exports of noble gases such as neon until the end of 2022; exports
+      needed special state permission.
+    sources:
+      - https://malaysia.news.yahoo.com/russia-limits-exports-noble-gases-172858402.html
+      - https://globaltradealert.org/intervention/104094-russian-federation-temporary-export-licensing-requirement-for-noble-gases/
+    expectation: Should show; Russia had about 9% of this code before.
+
+  - id: vietnam_lockdown
+    name: Ho Chi Minh City lockdown
+    products: ["854231"]            # processors (Intel's largest assembly and test site)
+    country: VIETNAM
+    start: "2021-07"                # 15-day stay-home order from Jul 9, 2021, then extended
+    what_happened: >
+      Hard lockdown from Jul 9, 2021; Intel kept its plant open with workers sleeping on site
+      and reduced operations.
+    sources:
+      - https://www.bnnbloomberg.ca/ho-chi-minh-city-tells-samsung-to-suspend-factory-amid-outbreak-1.1628320
+      - https://e.vnexpress.net/news/business/companies/intel-coca-cola-strives-to-maintain-vietnam-production-amid-covid-19-4309327.html
+    expectation: Unknown; Vietnam's share was not checked before choosing.
+
+  - id: china_tariff_2025
+    name: U.S. 50% tariff on Chinese chips, polysilicon and wafers
+    products: ["854231", "854232", "854233", "854239", "280461", "381800"]
+    country: CHINA
+    start: "2025-01"                # in force Jan 1, 2025
+    what_happened: >
+      Section 301 tariffs on Chinese semiconductors rose to 50% on Jan 1, 2025; polysilicon
+      (2804.61) and doped wafers (3818.00) also went to 50% on the same day.
+    sources:
+      - https://natlawreview.com/article/blank-slate-or-bargaining-chip-additional-section-301-tariffs-chinese
+      - https://digitimes.com/news/a20241212VL205.html
+    expectation: Should show; a policy-driven drop (importers may have bought ahead in late 2024).
+
+  - id: taiwan_quake_2024
+    name: Taiwan earthquake (control)
+    control: true                   # nothing serious happened: a warning is a FALSE ALARM
+    products: ["854231", "854232", "854233", "854239"]
+    country: TAIWAN
+    start: "2024-04"                # Apr 3, 2024
+    what_happened: >
+      Strongest quake in 25 years; TSMC's fabs were back to normal within three days and it
+      expected to recover most lost production within the quarter.
+    sources:
+      - https://www.trendforce.com/news/2024/04/19/news-tsmc-to-recognize-ntd-3-billion-earthquake-loss/
+    expectation: Should NOT warn.
+
+out_of_scope:
+  - name: 2021 chip shortage (overall)
+    why: Demand-driven, not one country's supply stopping; imports often rose, so there is no clean drop to test.
+  - name: Nexperia export block (Oct 2025)
+    why: Nexperia mostly makes discrete chips (HS 8541), which are not among our 8 products; it would test product coverage, not the rules.
+  - name: Events after mid-2026
+    why: Their warning data had already been seen (e.g. Qatar, rare gases).
+  - name: Quantity-based rules
+    why: Not pulled; may not exist at 6-digit level, and units differ by product. A possible later improvement.
+

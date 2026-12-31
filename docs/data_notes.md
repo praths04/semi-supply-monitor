@@ -245,3 +245,28 @@ revised by Census (revision tracking will show it).
 - Days of inventory (each company's latest quarter): KLA 236, MACOM 152, ADI 141, Intel 126,
   Applied Materials 122, Micron 118 (down from 124 a year earlier).
 
+## Rare gases (280429) are mostly helium, not neon (found Dec 30, 2026)
+
+- HS 2804.29 is "rare gases other than argon". The U.S. tariff schedule splits it into
+  helium (2804.29.0010) and other rare gases (2804.29.0050), so it includes neon, krypton
+  and xenon but also helium.
+- In dollars it is mostly helium: the top suppliers (12 months to Feb 2022) are Qatar 33%,
+  Canada 23%, Germany 13%, Ukraine 10%, Russia 9%; Qatar and Algeria are helium exporters.
+- Our label said "neon, krypton, xenon": wrong. Renamed to "Rare gases except argon
+  (mostly helium; includes neon)". The chokepoint "Canada 50.8%, Medium" is mostly helium.
+- Ukraine ships neon, not helium, so its row is close to neon on its own. Separating neon
+  everywhere would need the 10-digit codes (not pulled; optional).
+- 43% of this code moves by truck, rail or pipeline (Canada), so its air + vessel shipping
+  weight misses much of the volume.
+
+## What volume data the trade pull has (checked Dec 30, 2026)
+
+- We pull shipping **weight** by air and by vessel (kg), not by truck, rail or pipeline.
+  Air + vessel cover 87-99% of the value of the chip codes, equipment, polysilicon and
+  wafers, but only 57% of rare gases.
+- Weight is a rough stand-in for units: a kilo of chips can be a few expensive processors
+  or many cheap ones.
+- Census also offers **quantity** in each product's own unit (GEN_QY1_MO for imports,
+  QTY_1_MO for exports). We don't pull it yet, and it is not yet checked whether it is
+  available and in one unit at our 6-digit level.
+

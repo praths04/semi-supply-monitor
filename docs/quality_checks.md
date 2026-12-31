@@ -358,6 +358,29 @@ The KPIs in kpis/kpis.yaml, on tiny made-up tables where every answer is known.
 | Risk tiers | High / Medium / Low, by the rules in the config |
 | **A collapse can't lower a country's own risk tier** | Found on real data: Qatar, rare gases |
 
+### Backtest tests (`tests/test_backtest.py`)
+
+| Test | What it proves |
+|---|---|
+| Rules 1 and 2 are today's Rules A and B | The backtest's dollar rules give the same warnings as kpis.py (also checked on the real data: all 1,030 identical) |
+| Dollar shock fires on a drop, surge on a jump | Flat data fires nothing |
+| Weight shock fires when kilos fall but dollars don't | |
+| Price jump fires when each kilo costs much more | Same dollars, half the kilos |
+| Share drop fires when others grow and this country doesn't | |
+| Weight rules skip pairs without enough air and vessel | Under 80% of value by air + vessel: no weight rules |
+| A country under the minimum share is not watched | The 5% blind spot |
+| Two rules of the same kind count as one kind | Rule A + Rule B is one signal (dollars), not two |
+| Agreement counts kinds from the 2 months before | Weight in April + dollars in June = 2 kinds in June |
+| A drop in the start month is caught with lag zero | |
+| The threshold decides whether a moderate drop is caught | 40% below: caught at 30%, not at 50% or 70% |
+| Warnings outside the catch window do not count | The month before the start; 4 months after |
+| A warning on a control event is a false alarm, not a catch | |
+| An event is caught if any of its products is | |
+| Alerts a month count months with no warnings | |
+| Import change explains a miss | |
+| The real events file is complete | 8 events (1 control), each with sources and an expectation; 7 rules |
+| The backtest does not change the live settings | |
+
 ### Review tool tests (`tests/test_review_changes.py`)
 
 Each test builds two fake pulls in a temporary folder; the real project is never touched.

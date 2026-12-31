@@ -20,7 +20,7 @@ Every KPI in the report must support at least one of these decisions.
 |---|---|---|
 | Materials | Polysilicon (silicon, ≥99.99% pure) | 280461 |
 | Materials | Doped silicon wafers / chemical elements for electronics | 381800 |
-| Materials | Rare gases (neon, krypton, xenon) | 280429 |
+| Materials | Rare gases except argon (mostly helium; includes neon) | 280429 |
 | Equipment | Machines for making semiconductor devices / ICs | 848620 |
 | Finished chips | Processors and controllers | 854231 |
 | Finished chips | Memory | 854232 |
@@ -54,8 +54,9 @@ Trade is seasonal (e.g. Asian imports dip around Lunar New Year), so comparisons
 Full definitions: `kpis/kpis.yaml`.
 
 The first run pulls data from January 2020 onward. This gives the comparisons enough
-history, and lets the rules be **backtested** against known real events (the 2021 chip
-shortage, the 2022 neon disruption) to measure how quickly they would have flagged them.
+history, and lets the rules be **backtested** against known real events (the 2022 Ukraine
+neon halt, the 2021 Malaysia and 2022 Shanghai lockdowns, the 2021 Renesas fire) to see
+whether, and how quickly, they would have flagged them (docs/backtest.md).
 
 ## Data quality and trust
 
@@ -223,7 +224,7 @@ python -m pytest tests/                       # unit tests
   - [x] Step 4, grading: 3 proposals each for Census, Fed and the concordance, scored against our hand-written rules; results in docs/assistant_eval.md
   - [x] Step 5, the real job: SEC's rules proposed in two rounds and approved (decision log, Dec 24)
 - [x] KPIs, early-warning rules, risk tiers: concentration, dependence, utilization, days of inventory, warnings (Rules A and B), chokepoint tiers (data/kpis/kpi_summary.md)
-- [ ] Backtest the warning rules against the 2021 chip shortage and the 2022 neon disruption; tune Rule B
+- [ ] Backtest: 7 candidate rules, 5 thresholds and 3 agreement levels on 7 real disruptions + 1 control, all chosen in advance (kpis/backtest_events.yaml; result in docs/backtest.md); the setting to be chosen from the table
 - [ ] Monthly report + detection latency
 - [ ] Scheduled automation (GitHub Actions: monthly run, report delivered by email or GitHub release)
 - [ ] MCP server for governed questions (`get_kpi`, `list_alerts`, `explain_metric`, `data_freshness`)
