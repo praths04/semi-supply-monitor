@@ -1,0 +1,51 @@
+# ============================================================================
+# Wording for the monthly report (src/report.py). Edit the sentences and actions here;
+# no code changes needed. Placeholders in {braces} are filled from the data:
+#   {country} {product} {product_lc} {share} {month_name}
+#   {value} {avg_value} {last_year} {times} {drop_pct}
+#   {weight_pct} {price_pct} {backup}
+# Each warning gets ONE story, checked in this order: stopped, surge, fewer_pricier, falling.
+# ============================================================================
+
+# Short product names for titles and sentences (the full names are in sources/census_trade.yaml)
+short_names:
+  "280429": "Rare gases (mostly helium)"
+  "280461": "Polysilicon"
+  "381800": "Doped silicon wafers"
+  "848620": "Chip-making machines"
+  "854231": "Processors"
+  "854232": "Memory chips"
+  "854233": "Amplifiers"
+  "854239": "Other chips"
+
+stories:
+  stopped:        # this month's dollars at or below 10% of the 12-month average
+    when: "dollars this month are 10% or less of their 12-month average"
+    sentence_zero: "Imports stopped in {month_name}: $0 against a usual {avg_value} a month."
+    sentence: "Imports nearly stopped: {value} in {month_name} against a usual {avg_value} a month ({drop_pct})."
+    steps:
+      - "Confirm open {product_lc} orders with suppliers in {country}."
+      - "Check backup supply from {backup}."
+  surge:          # the surge rule fired this month
+    when: "the surge rule fired this month"
+    sentence: "Imports surged to {times} times normal: {value} in {month_name} against a usual {avg_value}."
+    steps:
+      - "Check whether buyers are stocking up ahead of a squeeze."
+      - "Confirm delivery dates for open orders from {country}."
+  fewer_pricier:  # weight and price are both among the agreeing kinds
+    when: "weight and price are both among the agreeing kinds"
+    sentence: "Fewer kilos at higher prices: kilos {weight_pct} and price per kilo {price_pct} against the last 12 months."
+    steps:
+      - "Check buffer stock for {product_lc} sourced from {country}."
+      - "Ask suppliers for current lead times and prices."
+  falling:        # anything else
+    when: "anything else"
+    sentence: "Imports have been falling: {value} in {month_name} against {last_year} a year earlier."
+    steps:
+      - "Ask suppliers in {country} whether capacity or allocation has changed."
+      - "Check backup supply from {backup}."
+
+notes:
+  lumpy: "This supplier often ships in lumps ({zero_months} of the last 24 months had no imports), so confirm before escalating."
+  worse_since: "Verified on {verified_on} by {verified_by}; worse since (now {kinds_now} kinds of signal agree, {kinds_then} then)."
+  again: "Verified on {verified_on} by {verified_by}; it cleared and has fired again."

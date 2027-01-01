@@ -384,6 +384,26 @@ The KPIs in kpis/kpis.yaml, on tiny made-up tables where every answer is known.
 | The real events file is complete | 8 events (1 control), each with sources and an expectation; 7 rules |
 | The backtest does not change the live settings | |
 
+### Monthly report tests (`tests/test_report.py`)
+
+| Test | What it proves |
+|---|---|
+| Every story in the templates fills without errors | A typo in reports/templates.yaml fails the tests, not the report |
+| The story is chosen in order | stopped, then surge, then fewer kilos at higher prices, then falling |
+| A stop gets the zero sentence with backup suppliers | "Imports stopped in December: $0 ...", with the next suppliers named |
+| Country names read naturally | "South Korea", "the Netherlands" |
+| Streaks count consecutive months | The "Month N" badge |
+| New and cleared compare with last month | |
+| Verification status rules | Hidden while steady; back if more kinds agree, or if it cleared and fired again |
+| A verified warning moves to the Verified tab | |
+| A verified warning that got worse comes back with a note | |
+| Lumpy suppliers get a note; a steady supplier doesn't | 6+ of the last 24 months with no imports (months before the data starts don't count: a bug the test found) |
+| Every warning has 24 months of chart data | |
+| Market shares and top suppliers | |
+| Freshness splits the latency | Days waiting for Census, days ours |
+| First pulled reads the snapshots | A month already in our very first pull shows "not recorded"; Finder's hidden .DS_Store file is skipped (it crashed the first run on a Mac, Dec 31) |
+| The page carries every warning and escapes text | Text from the data can't break out of the page's script |
+
 ### Review tool tests (`tests/test_review_changes.py`)
 
 Each test builds two fake pulls in a temporary folder; the real project is never touched.

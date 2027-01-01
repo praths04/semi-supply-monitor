@@ -295,3 +295,27 @@ the tool (marked "made in discussion"). Entries are never edited.
   from the Philippines (only Rule A had fired). Added: chip-making machines from the
   Netherlands and Singapore (surges with weight and price or share).
 
+## 2026-12-31: Monthly report design (decided in discussion, after two mockups)
+
+- Format: one self-contained HTML dashboard per month (reports/<YYYY-MM>.html and
+  reports/latest.html), charts with Chart.js; a trend chart wherever it helps, with the data
+  one click away (view or download CSV).
+- Page: headline, four tiles (open warnings vs a typical month; compared with last month;
+  capacity use; Micron days of inventory), Needs attention, Market at a glance (imports by
+  product, who supplies each, monthly trend by supplier, biggest shifts), Context, freshness.
+- Warning cards: largest supplier first; a plain-English sentence and numbered suggested
+  actions (people can change the wording later); a + holding the evidence, the chart and the
+  data. Suppliers under 10% share fold into an expandable "also flagged" line.
+- Wording comes from fixed templates (reports/templates.yaml), not from an AI, so the report
+  is predictable and testable. Four stories, checked in order: stopped (dollars at or below
+  10% of normal), surge, fewer kilos at higher prices, falling.
+- Verification: a shared file, reports/verified.yaml, that anyone can read, plus a Verified
+  tab. A verified warning stays hidden while steady and comes back if more kinds of signal
+  agree than when it was checked, or if it clears and fires again.
+- Lumpy suppliers: 6 or more of the previous 24 months with no imports get a "confirm before
+  escalating" note (Malaysia polysilicon: 7; Portugal rare gases: 16).
+- Detection latency: days from the end of the data month to our first pull, split into
+  waiting for Census (release dates typed into reports/census_release_dates.yaml from the
+  BEA/Census notices) and our own delay (from the snapshots' pull times; months already in our
+  first pull show "not recorded"). October 2026: 52 days = 38 waiting for Census + 14 ours.
+

@@ -1,0 +1,22 @@
+# ============================================================================
+# When Census (with BEA) published each month of trade data: the "U.S. International
+# Trade in Goods and Services" (FT-900) release. Used for detection latency in the
+# monthly report. Add one line a month; dates from the release notices on bea.gov and
+# census.gov (e.g. https://www.bea.gov/news/2026/us-international-trade-goods-and-services-october-2026).
+# Months not listed show as "not recorded".
+# ============================================================================
+
+releases:
+  "2025-10": "2026-01-08"
+  "2025-12": "2026-02-19"
+  "2026-01": "2026-03-12"
+  "2026-02": "2026-04-02"
+  "2026-03": "2026-05-05"
+  "2026-04": "2026-06-09"
+  "2026-05": "2026-07-07"
+  "2026-06": "2026-08-04"
+  "2026-07": "2026-09-03"
+  "2026-08": "2026-10-06"
+  "2026-09": "2026-11-04"
+  "2026-10": "2026-12-08"
+  "2026-11": "2027-01-07"   # scheduled

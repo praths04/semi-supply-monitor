@@ -195,6 +195,29 @@ these itself:
 The onboarding assistant (planned) will use the same flow: the AI proposes, a person
 approves, and the decision is logged.
 
+## The monthly report
+
+`python src/report.py` writes one self-contained dashboard per month (`reports/<YYYY-MM>.html`,
+and `reports/latest.html`); open it in any browser.
+
+- **This month:** a headline, four number tiles, then **Needs attention**: one card per warning,
+  largest suppliers first, with a plain-English sentence, numbered actions, and a **+** that opens
+  the evidence (each agreeing signal vs its normal level), a 24-month chart, and the data behind it
+  (view or download as CSV). Suppliers under 10% share fold into "also flagged". Then **Market at
+  a glance** (imports by product, who supplies each, month-by-month trends, the biggest shifts),
+  **Context** (capacity use, days of inventory) and **How fresh is this?** (detection latency).
+- **Verified:** warnings someone has checked, from `reports/verified.yaml` (anyone can read it;
+  the Verified button on a card shows the entry to add). A verified warning comes back if more
+  kinds of signal agree than when it was checked, or if it clears and fires again.
+- **Data and tables:** every table behind the report, each downloadable.
+- **Detection latency** = days from the end of the data month to the day our pipeline first
+  pulled it, split into waiting for Census (release dates in `reports/census_release_dates.yaml`)
+  and our own delay (from the snapshots' pull times).
+- **Wording** lives in `reports/templates.yaml`, so sentences and actions can be changed without
+  code. No AI writes any part of the report.
+- **Lumpy suppliers** (6+ of the last 24 months with no imports) get a "confirm before escalating"
+  note, because a $0 month from them may just be a gap between shipments.
+
 ## Setup and running
 
 ```
@@ -210,6 +233,7 @@ python src/compare_snapshots.py census_trade  # what changed since the previous 
 python src/join.py trade_capacity              # trade + industry + Fed, with join checks
 python src/join.py company_market              # company quarters + market trade (after the one above)
 python src/kpis.py                             # KPIs, early warnings, risk tiers -> data/kpis/
+python src/report.py                           # the monthly report -> reports/latest.html
 python src/pull.py fed_capacity               # same commands work for every source
 python src/review_changes.py fed_capacity     # only when a pull says a change needs review
 python -m pytest tests/                       # unit tests
@@ -239,6 +263,6 @@ python -m pytest tests/                       # unit tests
 - [x] KPIs, early-warning rules, risk tiers: concentration, dependence, utilization, days of inventory, early warnings, chokepoint tiers (data/kpis/kpi_summary.md)
 - [x] Backtest: 7 candidate rules, 5 thresholds and 3 agreement levels on 7 real disruptions + 1 control, all chosen in advance (kpis/backtest_events.yaml; result in docs/backtest.md). Chosen: 3 kinds of signal must agree at X = 60%: 4 of 7 events caught at 9.5 alerts a month, vs 3 of 7 at 12.8 for the old Rules A/B (the control still raised a false alarm; decision log, Dec 30)
 - [x] Live warnings and risk tiers switched to the chosen setting; the report and the backtest share one copy of the rules (a test checks they match)
-- [ ] Monthly report + detection latency
+- [x] Monthly report (reports/latest.html): warnings with actions, evidence and charts; market overview; verification file with a Verified tab; detection latency (October 2026: 52 days, 38 waiting for Census, 14 ours)
 - [ ] Scheduled automation (GitHub Actions: monthly run, report delivered by email or GitHub release)
 - [ ] MCP server for governed questions (`get_kpi`, `list_alerts`, `explain_metric`, `data_freshness`)

@@ -1,0 +1,23 @@
+# ============================================================================
+# Warnings someone has checked. One entry per check; anyone can read this file.
+# The monthly report (src/report.py) moves a verified warning to the "Verified" tab,
+# and brings it back to "Needs attention" if it gets worse (more kinds of signal agree
+# than when it was verified) or if it cleared and then fired again.
+#
+# To add a check, copy the example, remove the "# " in front, and fill it in:
+#   product: the 6-digit code from the report (e.g. "854231")
+#   country: as written in the report, in capitals (e.g. "MALAYSIA")
+#   data_month: the report month you checked (e.g. "2026-10")
+#   kinds: how many kinds of signal were agreeing then (shown on the card)
+#   verified_by: a name or role, verified_on: the date, note: what you found or did
+#
+# - product: "854231"
+#   country: "MALAYSIA"
+#   data_month: "2026-10"
+#   kinds: 4
+#   verified_by: "supply planner"
+#   verified_on: "2027-01-05"
+#   note: "Supplier confirms lower allocation through Q1; buffer stock covers 6 weeks."
+# ============================================================================
+
+verified: []
