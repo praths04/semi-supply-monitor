@@ -115,5 +115,9 @@ ranges:
 # checks: AI-proposed, approved by reviewer; no_new_labels added by reviewer on 2026-12-24:
 #   a warning if a company starts using a label we have never seen, so a switch can't
 #   silently drop its numbers from the report
+#   every_series_starts_on_time added by reviewer on 2027-01-02: complete_coverage counts each
+#   series from its own first quarter, so a company losing its early quarters would pass it.
+#   A warning, not a stop: the monthly report should still go out.
+coverage_start: "2020Q1"            # every company x metric must have data from this quarter
 checks: [no_duplicate_records, no_missing_values, complete_coverage, values_in_range, labels_agree,
-  quarters_add_up_to_year_to_date, q4_across_labels, no_new_labels]
+  quarters_add_up_to_year_to_date, q4_across_labels, no_new_labels, every_series_starts_on_time]

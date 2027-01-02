@@ -103,3 +103,37 @@ First warning month in the catch window; "-" = none.
 - U.S. imports by country of origin only: a disruption absorbed by inventory or rerouting, or felt by other countries, may not show here.
 - Countries under 5% of a product's imports are not watched.
 - A surge can be stockpiling, but also a demand boom.
+
+## Label check: "possible demand boom"
+
+Rule (decision log, Jan 2, 2027): a surge this month, while the supplier's share held up and dollars beat a year earlier. Test, fixed before running: no warning in a real disruption's catch window may get this label.
+
+**Result: FAILED.** 1 warning(s) on real disruptions would be relabeled: ukraine_neon 280429 2022-05.
+
+Since 2021, 103 of 665 warnings would get the label.
+
+| Story | Warnings since 2021 |
+|---|---|
+| fewer_pricier | 409 |
+| demand_boom | 103 |
+| falling | 74 |
+| stopped | 71 |
+| surge | 8 |
+
+| Event | Product | Month | Story |
+|---|---|---|---|
+| ukraine_neon | 280429 | 2022-05 | demand_boom |
+| ukraine_neon | 280429 | 2022-06 | fewer_pricier |
+| malaysia_lockdown | 854233 | 2021-08 | fewer_pricier |
+| malaysia_lockdown | 854233 | 2021-09 | fewer_pricier |
+| malaysia_lockdown | 854239 | 2021-06 | fewer_pricier |
+| malaysia_lockdown | 854239 | 2021-07 | fewer_pricier |
+| russia_gas_curbs | 280429 | 2022-06 | stopped |
+| russia_gas_curbs | 280429 | 2022-07 | stopped |
+| china_tariff_2025 | 854233 | 2025-03 | fewer_pricier |
+| china_tariff_2025 | 854233 | 2025-04 | fewer_pricier |
+| china_tariff_2025 | 280461 | 2025-01 | fewer_pricier |
+| china_tariff_2025 | 280461 | 2025-02 | fewer_pricier |
+| china_tariff_2025 | 280461 | 2025-03 | fewer_pricier |
+| china_tariff_2025 | 280461 | 2025-04 | fewer_pricier |
+| china_tariff_2025 | 381800 | 2025-02 | fewer_pricier |

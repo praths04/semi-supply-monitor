@@ -56,11 +56,12 @@ COLLAPSE = {"MALAYSIA": [100] * 23 + [0], "TAIWAN": [100] * 24}     # Malaysia s
 
 def test_every_story_in_the_templates_fills_without_errors():
     values = {k: "x" for k in ["country", "product", "product_lc", "share", "month_name", "value", "avg_value",
-                               "last_year", "times", "drop_pct", "weight_pct", "price_pct", "backup"]}
+                               "last_year", "times", "drop_pct", "weight_pct", "price_pct", "backup",
+                               "share_now", "share_before"]}
     for name, t in TEMPLATES["stories"].items():
         for text in [t["sentence"], t.get("sentence_zero", ""), *t["steps"]]:
             report.fill(text, values)
-    assert set(TEMPLATES["stories"]) == {"stopped", "surge", "fewer_pricier", "falling"}
+    assert set(TEMPLATES["stories"]) == {"stopped", "demand_boom", "surge", "fewer_pricier", "falling"}
 
 
 def test_the_story_is_chosen_in_order():
@@ -214,3 +215,20 @@ def test_an_old_comparison_is_not_shown_as_the_latest(tmp_path):
     (tmp_path / "snap" / "fed_capacity" / "20270107T000000Z").mkdir()
     fed = [r for r in report.revisions(tmp_path / "rev", tmp_path / "snap") if r["source"] == "Fed capacity"][0]
     assert not fed["compared"] and fed["revised"] == 0
+
+
+# ---------- "Possible demand boom" (not live) ----------
+
+def test_the_demand_boom_rule_needs_all_three_conditions():
+    r = lambda share, before, value: pd.Series({"share": share, "avg_share": before, "value": value, "avg_value": 100})
+    assert report.is_demand_boom(r(0.5, 0.4, 300), last_year=200)
+    assert not report.is_demand_boom(r(0.3, 0.4, 300), last_year=200)      # share dropped
+    assert not report.is_demand_boom(r(0.5, 0.4, 300), last_year=350)      # below a year earlier
+    assert not report.is_demand_boom(r(0.5, 0.4, 300), last_year=None)
+
+
+def test_the_demand_boom_label_stays_off_while_not_live():
+    boom = pd.Series({"share": 0.5, "avg_share": 0.4, "value": 300, "avg_value": 100})
+    assert report.story(boom, {"surge"}, {"surge"}, 200, demand_boom=False) == "surge"
+    assert report.story(boom, {"surge"}, {"surge"}, 200, demand_boom=True) == "demand_boom"
+    assert TEMPLATES["stories"]["demand_boom"]["live"] is False      # failed its backtest (Jan 2, 2027)

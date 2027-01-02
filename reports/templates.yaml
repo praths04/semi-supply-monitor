@@ -4,7 +4,8 @@
 #   {country} {product} {product_lc} {share} {month_name}
 #   {value} {avg_value} {last_year} {times} {drop_pct}
 #   {weight_pct} {price_pct} {backup}
-# Each warning gets ONE story, checked in this order: stopped, surge, fewer_pricier, falling.
+# Each warning gets ONE story, checked in this order: stopped, demand_boom, surge, fewer_pricier,
+# falling. {share_now} and {share_before} are the country's share this month and over the 12 months before.
 # ============================================================================
 
 # Where the project lives; the report links to its decision log and settings there
@@ -29,6 +30,13 @@ stories:
     steps:
       - "Confirm open {product_lc} orders with suppliers in {country}."
       - "Check backup supply from {backup}."
+  demand_boom:    # a surge that looks like more buying, not a supplier in trouble
+    live: false   # NOT live: failed its backtest (Ukraine neon, May 2022, would be relabeled); decision log Jan 2, 2027
+    when: "the surge rule fired this month, AND the country's share this month is at least its 12-month share, AND dollars are above the same month a year earlier"
+    sentence: "Possible demand boom: imports {times} times normal ({value} in {month_name} against a usual {avg_value}) while this supplier's share held up ({share_now} against {share_before})."
+    steps:
+      - "Check whether this is new-factory or capacity buying, or stocking up ahead of a shortage."
+      - "If it is stocking up, check lead times and allocations from {country}."
   surge:          # the surge rule fired this month
     when: "the surge rule fired this month"
     sentence: "Imports surged to {times} times normal: {value} in {month_name} against a usual {avg_value}."

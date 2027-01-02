@@ -363,3 +363,29 @@ the tool (marked "made in discussion"). Entries are never edited.
 - "Possible demand boom" label: proposed, waiting for approval of the rule before it is
   written down and tested (planned improvements in the README).
 
+## 2027-01-02: "Possible demand boom" label, written down before testing (approved in discussion)
+
+- Rule: a warning's story is "possible demand boom" when the surge rule fired this month,
+  AND the country's share this month is at least its share over the previous 12 months,
+  AND dollars are above the same month a year earlier. Checked after "stopped" and before
+  "surge". It changes the sentence and suggested steps only, never whether a warning fires.
+- Test, fixed before running: at the chosen setting, no warning in the catch window of the
+  backtest's 7 real disruptions may get this label (relabeling a real disruption as demand
+  would be the dangerous mistake). Also reported: how many warnings since 2021 get it.
+- If any real disruption is relabeled, the label does not go live as written; the rule is
+  brought back for discussion rather than adjusted to pass.
+- Result (run after the rule and test were written down): FAILED. Ukraine neon, May 2022,
+  would have been labeled "possible demand boom" during a real disruption, most likely
+  because neon's price spiked in the shortage: dollars surged, Ukraine's share held up and
+  dollars beat a year earlier. 103 of 665 warnings since 2021 would have got the label.
+  As agreed beforehand, the label is NOT live (reports/templates.yaml, live: false); the
+  check stays in the backtest (docs/backtest.md). Not adjusted to pass; any new version of
+  the rule comes back for discussion first.
+
+## 2027-01-02: SEC coverage check added (approved in discussion)
+
+- New check every_series_starts_on_time: every configured company x metric must exist and
+  start by coverage_start (2020Q1). complete_coverage counts each series from its own first
+  quarter, so a company that lost its early quarters, or a metric that never arrived, passed.
+- A warning, not a stop, so the monthly report still goes out. Today: 18 of 18 pass.
+

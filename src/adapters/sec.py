@@ -375,7 +375,30 @@ def check_q4_across_labels(df: pd.DataFrame, cfg: dict) -> dict:
     return result("q4_across_labels", status, detail, notes=notes)
 
 
+def check_every_series_starts_on_time(df: pd.DataFrame, cfg: dict) -> dict:
+    """Every company x metric in the config exists and starts by `coverage_start`.
+    complete_coverage counts each series from its own first quarter, so a series that
+    lost its early quarters (or never appeared) would pass it; this check catches that."""
+    start = str(cfg.get("coverage_start", "2020Q1"))
+    firsts = df.groupby(["ticker", "metric"])["calendar_quarter"].min().astype(str).to_dict()
+    late, absent = [], []
+    for ticker in cfg.get("companies", {}):
+        for metric in cfg.get("metrics_wanted", {}):
+            first = firsts.get((ticker, metric))
+            if first is None:
+                absent.append(f"{ticker} {metric}")
+            elif first > start:
+                late.append(f"{ticker} {metric} (starts {first})")
+    total = len(cfg.get("companies", {})) * len(cfg.get("metrics_wanted", {}))
+    bad = absent + late
+    return result("every_series_starts_on_time", "warn" if bad else "pass",
+                  f"{total - len(bad)} of {total} company-metric series start by {start}"
+                  + (f"; missing: {', '.join(absent)}" if absent else "")
+                  + (f"; late: {', '.join(late)}" if late else ""), absent=absent, late=late)
+
+
 CHECKS = {
+    "every_series_starts_on_time": check_every_series_starts_on_time,
     "q4_across_labels": check_q4_across_labels,
     "labels_agree": check_labels_agree,
     "no_new_labels": check_no_new_labels,

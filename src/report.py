@@ -117,14 +117,26 @@ def zero_months(pm: pd.DataFrame, hs6: str, country: str, month: str) -> int:
     return sum(1 for i in range(1, 25) if shift(month, -i) >= start and not s.get(shift(month, -i), 0))
 
 
-def story(r, kinds_now: set, kinds_all: set) -> str:
+def story(r, kinds_now: set, kinds_all: set, last_year=None, demand_boom: bool = True) -> str:
+    """Which story a warning gets (reports/templates.yaml), checked in order. `demand_boom`
+    is off in the report unless templates.yaml marks that story live."""
     if r.avg_value and r.value <= r.avg_value * STOPPED_PCT / 100:
         return "stopped"
+    if demand_boom and "surge" in kinds_now and is_demand_boom(r, last_year):
+        return "demand_boom"
     if "surge" in kinds_now:
         return "surge"
     if {"weight", "price"} <= kinds_all:
         return "fewer_pricier"
     return "falling"
+
+
+def is_demand_boom(r, last_year) -> bool:
+    """A surge while the supplier's share held up and dollars beat a year earlier: looks like
+    more buying rather than a supplier in trouble (decision log, Jan 2, 2027)."""
+    share, before = r.get("share"), r.get("avg_share")
+    return (share is not None and before is not None and not pd.isna(share) and not pd.isna(before)
+            and share >= before and last_year is not None and not pd.isna(last_year) and r.value > last_year)
 
 
 def verification_status(entry: dict | None, streak_start: str, n_kinds: int):
@@ -193,8 +205,11 @@ def build_warnings(warned, pm, sig, shares, risk, month, templates, verified):
                   "drop_pct": pct_change(row.value, row.avg_value),
                   "weight_pct": pct_change(row.weight, row.avg_weight),
                   "price_pct": pct_change(row.price, row.avg_price),
-                  "backup": backup_suppliers(shares, w.hs6, w.country_name, month)}
-        kind = story(row, kinds_now, kinds_all)
+                  "backup": backup_suppliers(shares, w.hs6, w.country_name, month),
+                  "share_now": f"{100 * row.share:.0f}%" if not pd.isna(row.share) else "-",
+                  "share_before": f"{100 * row.avg_share:.0f}%" if not pd.isna(row.avg_share) else "-"}
+        boom_live = bool(templates["stories"].get("demand_boom", {}).get("live", False))
+        kind = story(row, kinds_now, kinds_all, last_year.iloc[0] if len(last_year) else None, boom_live)
         t = templates["stories"][kind]
         sentence = t["sentence_zero"] if kind == "stopped" and not row.value and "sentence_zero" in t else t["sentence"]
         n = streak.get(key, 1)

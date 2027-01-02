@@ -125,6 +125,58 @@ def run(pm: pd.DataFrame, settings: dict, events: dict):
     return pd.DataFrame(singles), pd.DataFrame(together), pd.concat(results, ignore_index=True), last
 
 
+# ---------- The "possible demand boom" label ----------
+
+def label_check(pm: pd.DataFrame, settings: dict, events: dict) -> dict:
+    """Which story each warning at the chosen setting would get. The test (decision log,
+    Jan 2, 2027): no warning in a real disruption's catch window may be labeled demand boom."""
+    import report
+    sig = signals(pm, settings)
+    f = fired(sig, settings["warning_threshold_pct"])
+    now, recent = kpis.kinds_fired(sig, f, settings["warning_lookback_months"])
+    warn = now.any(axis=1) & (recent.sum(axis=1) >= settings["warning_kinds_needed"])
+    value = sig.set_index(["hs6", "country_name", "month"])["value"]
+    labels = {}
+    for i in sig.index[warn]:
+        r = sig.loc[i]
+        ly = value.get((r.hs6, r.country_name, month_shift(r.month, -12)))
+        labels[(r.hs6, r.country_name, r.month)] = report.story(
+            r, {k for k in now.columns if now.at[i, k]}, {k for k in recent.columns if recent.at[i, k]}, ly)
+    window = events["settings"]["catch_window_months"]
+    rows = []
+    for e in events["events"]:
+        if e.get("control"):
+            continue
+        for hs6 in e["products"]:
+            for k in range(window + 1):
+                m = month_shift(e["start"], k)
+                if (hs6, e["country"], m) in labels:
+                    rows.append({"event": e["id"], "hs6": hs6, "month": m, "story": labels[(hs6, e["country"], m)]})
+    first = events["settings"]["first_possible_month"]
+    since = [s for (h, c, m), s in labels.items() if m >= first]
+    return {"event_rows": rows, "relabeled": [r for r in rows if r["story"] == "demand_boom"],
+            "total": len(since), "demand_boom": sum(s == "demand_boom" for s in since),
+            "by_story": pd.Series(since).value_counts().to_dict() if since else {}}
+
+
+def label_section(check: dict) -> list[str]:
+    ok = not check["relabeled"]
+    lines = ["## Label check: \"possible demand boom\"", "",
+             "Rule (decision log, Jan 2, 2027): a surge this month, while the supplier's share held up "
+             "and dollars beat a year earlier. Test, fixed before running: no warning in a real "
+             "disruption's catch window may get this label.", "",
+             f"**Result: {'passed' if ok else 'FAILED'}.** "
+             + (f"None of the {len(check['event_rows'])} warnings on real disruptions is labeled demand boom."
+                if ok else f"{len(check['relabeled'])} warning(s) on real disruptions would be relabeled: "
+                + ", ".join(f"{r['event']} {r['hs6']} {r['month']}" for r in check["relabeled"]) + "."), "",
+             f"Since 2021, {check['demand_boom']} of {check['total']} warnings would get the label.", "",
+             "| Story | Warnings since 2021 |", "|---|---|"]
+    lines += [f"| {k} | {v} |" for k, v in sorted(check["by_story"].items(), key=lambda kv: -kv[1])]
+    lines += ["", "| Event | Product | Month | Story |", "|---|---|---|---|"]
+    lines += [f"| {r['event']} | {r['hs6']} | {r['month']} | {r['story']} |" for r in check["event_rows"]]
+    return lines + [""]
+
+
 # ---------- Report ----------
 
 def _pct(v):
@@ -210,6 +262,7 @@ def main() -> None:
     kpis.KPI_DIR.mkdir(parents=True, exist_ok=True)
     results.to_parquet(kpis.KPI_DIR / "backtest_results.parquet", index=False)
     text = report(singles, together, results, events, settings, last)
+    text += "\n" + "\n".join(label_section(label_check(pm, settings, events)))
     REPORT.write_text(text)
     print(text)
     print("Wrote docs/backtest.md and data/kpis/backtest_results.parquet")

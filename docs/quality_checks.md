@@ -384,12 +384,21 @@ The KPIs in kpis/kpis.yaml, on tiny made-up tables where every answer is known.
 | The real events file is complete | 8 events (1 control), each with sources and an expectation; 7 rules |
 | The backtest does not change the live settings | |
 
+### SEC coverage tests (`tests/test_sec_coverage.py`)
+
+| Test | What it proves |
+|---|---|
+| Passes when every series starts on time | All 6 companies x 3 metrics from 2020 Q1 (true on the real data: 18 of 18) |
+| Warns about a late start and a missing series | complete_coverage counts each series from its own first quarter, so it can't see these |
+
 ### Monthly report tests (`tests/test_report.py`)
 
 | Test | What it proves |
 |---|---|
 | Every story in the templates fills without errors | A typo in reports/templates.yaml fails the tests, not the report |
 | The story is chosen in order | stopped, then surge, then fewer kilos at higher prices, then falling |
+| The demand-boom rule needs all three conditions | A surge, share at least its 12-month level, dollars above a year earlier |
+| The demand-boom label stays off while not live | It failed its backtest (Jan 2, 2027), so the report keeps saying "surge" |
 | A stop gets the zero sentence with backup suppliers | "Imports stopped in December: $0 ...", with the next suppliers named |
 | Country names read naturally | "South Korea", "the Netherlands" |
 | Streaks count consecutive months | The "Month N" badge |
@@ -478,3 +487,4 @@ every check with the same result, and the same revision comparison (106,870 unch
 | Nov 2026 | `labels_match_census` | 2,590 rows disagreed: Census labels the overall total DET, and our rule assumed it was a group | Rule corrected; no data was affected |
 | 2026-12-24 | Unit tests + first real SEC clean | Once SEC's rules were approved, 9 tests that read the live config broke; and the first clean passed all 8 checks but couldn't write the table (parquet can't store the checks' working notes) | Tests now use the config as it was before onboarding; clean drops the working notes before writing; a test writes a clean SEC table |
 | 2026-12-27 | Join proposer, first real exam | All 3 company_market proposals graded miss, but the causes were ours: the join engine assumed a quarter column has the same name on both sides; totals couldn't name the column SEC's metrics came from; the grader treated a dropped descriptive column as a miss, stricter than the agreed rule | Engine and grader fixed, tests added; the SAME 6 proposals re-graded (no new calls): all close |
+| 2027-01-02 | Backtest label check | The planned "possible demand boom" label would have relabeled Ukraine neon (May 2022), a real disruption, as demand | Label kept off, as agreed before the test; the check stays in docs/backtest.md |

@@ -65,6 +65,7 @@ CHECK_NOTES = {
                     "same metric, the values agree.",
     "q4_across_labels": "A fourth quarter computed as full year minus 9 months, where the two "
                         "came under different field names, is safe to use.",
+    "every_series_starts_on_time": "Warns if a configured company x metric is missing or starts after coverage_start.",
     "no_new_labels": "Warns about field names that look relevant but are neither mapped nor ignored.",
     "quarters_add_up_to_year_to_date": "Quarters 1 to 3 add up to the reported 9-month figure.",
     "industry_codes_valid": "Every industry code has the expected number of digits.",

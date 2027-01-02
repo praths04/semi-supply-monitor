@@ -260,11 +260,11 @@ One-time setup: docs/automation_setup.md.
 
 ## Planned improvements
 
-- **"Possible demand boom" label:** when a surge fires while the supplier's share holds up and
-  dollars are above a year earlier, say so on the card (e.g. new-factory buying) instead of
-  describing it like a disruption. It changes wording, not which warnings fire; it will be
-  checked against the backtest's real disruptions first, so none of them is relabeled.
-- **SEC coverage check:** confirm every company series starts by 2020 Q1.
+- **"Possible demand boom" label, tested and kept off:** the rule was written down before
+  testing, with the test that no real disruption may get the label. It failed: Ukraine neon
+  (May 2022) would have been called demand. So the label stays off (docs/backtest.md,
+  decision log Jan 2, 2027) until a better rule is agreed.
+- **SEC coverage check: done.** Every company series must start by 2020 Q1 (18 of 18 do).
 - **MCP server** for asking the data questions safely (below).
 
 ## Setup and running
