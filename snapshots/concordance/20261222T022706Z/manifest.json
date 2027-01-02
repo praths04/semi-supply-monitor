@@ -1,0 +1,23 @@
+{
+  "source": "concordance",
+  "run_id": "20261222T022706Z",
+  "pulled_at": "2026-12-22T02:27:06+00:00",
+  "rows": 30172,
+  "columns": [
+    "hs10",
+    "description_short",
+    "description_long",
+    "unit_1",
+    "unit_2",
+    "sitc",
+    "end_use",
+    "usda",
+    "naics",
+    "hitech",
+    "flow",
+    "source_file",
+    "pulled_at"
+  ],
+  "year_used": 2026,
+  "fell_back_to_previous_year": false
+}

@@ -1,0 +1,82 @@
+{
+  "source": "census_trade",
+  "snapshot": "20261222T013326Z",
+  "checks": [
+    {
+      "check": "labels_match_census",
+      "status": "pass",
+      "detail": "0 rows where our label disagrees with Census"
+    },
+    {
+      "check": "no_duplicate_records",
+      "status": "pass",
+      "detail": "0 duplicate records on key ['flow', 'hs6', 'country_code', 'month', 'origin']"
+    },
+    {
+      "check": "countries_add_up_to_total",
+      "status": "pass",
+      "detail": "2622 of 2622 groups reconcile; 0 groups have no official total row",
+      "worst_mismatches": [
+        {
+          "flow": "exports",
+          "hs6": "280429",
+          "month": "2020-01",
+          "origin": "all",
+          "parts": NaN,
+          "official": NaN,
+          "diff": 0
+        },
+        {
+          "flow": "exports",
+          "hs6": "280429",
+          "month": "2020-01",
+          "origin": "domestic",
+          "parts": NaN,
+          "official": NaN,
+          "diff": 0
+        },
+        {
+          "flow": "exports",
+          "hs6": "280429",
+          "month": "2020-01",
+          "origin": "foreign",
+          "parts": NaN,
+          "official": NaN,
+          "diff": 0
+        }
+      ]
+    },
+    {
+      "check": "origins_add_up",
+      "status": "pass",
+      "detail": "656 of 656 export product-months: U.S.-made + re-exported = all origins"
+    },
+    {
+      "check": "complete_coverage",
+      "status": "pass",
+      "detail": "all 16 flow x hs6 series cover 82 periods",
+      "first_period": "2020-01",
+      "latest_period": "2026-10"
+    },
+    {
+      "check": "transport_split_consistent",
+      "status": "pass",
+      "detail": "0 rows where air + vessel exceed the total"
+    },
+    {
+      "check": "missing_months_filled",
+      "status": "pass",
+      "detail": "138,886 rows had no record and were filled with zero"
+    },
+    {
+      "check": "no_missing_values",
+      "status": "pass",
+      "detail": "0 empty values in ['total_value_usd', 'air_value_usd', 'vessel_value_usd']"
+    },
+    {
+      "check": "values_in_range",
+      "status": "pass",
+      "detail": "all 1,175,666 values inside their allowed ranges"
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "source": "sec_filings",
+  "snapshot": "20261225T003228Z",
+  "checks": [
+    {
+      "check": "no_duplicate_records",
+      "status": "pass",
+      "detail": "0 duplicate records on key ['ticker', 'metric', 'calendar_quarter']"
+    },
+    {
+      "check": "no_missing_values",
+      "status": "pass",
+      "detail": "0 empty values in ['value']"
+    },
+    {
+      "check": "complete_coverage",
+      "status": "pass",
+      "detail": "no gaps inside any of the 18 ticker x metric series; latest period varies by series (not filed yet is not missing)",
+      "first_period": "2019Q4",
+      "latest_period": "2026Q4",
+      "latest_period_by_series": {
+        "ADI / cogs": "2026Q3",
+        "ADI / inventory": "2026Q3",
+        "ADI / revenue": "2026Q3",
+        "AMAT / cogs": "2026Q3",
+        "AMAT / inventory": "2026Q3",
+        "AMAT / revenue": "2026Q3",
+        "INTC / cogs": "2026Q3",
+        "INTC / inventory": "2026Q3",
+        "INTC / revenue": "2026Q3",
+        "KLAC / cogs": "2026Q3",
+        "KLAC / inventory": "2026Q3",
+        "KLAC / revenue": "2026Q3",
+        "MTSI / cogs": "2026Q3",
+        "MTSI / inventory": "2026Q3",
+        "MTSI / revenue": "2026Q3",
+        "MU / cogs": "2026Q4",
+        "MU / inventory": "2026Q4",
+        "MU / revenue": "2026Q4"
+      }
+    },
+    {
+      "check": "values_in_range",
+      "status": "pass",
+      "detail": "all 996 values inside their allowed ranges"
+    },
+    {
+      "check": "labels_agree",
+      "status": "pass",
+      "detail": "7 of 7 periods reported under several labels agree within 0.5%",
+      "disagreements": []
+    },
+    {
+      "check": "quarters_add_up_to_year_to_date",
+      "status": "pass",
+      "detail": "82 of 82 nine-month figures equal the sum of their three quarters",
+      "mismatches": []
+    },
+    {
+      "check": "q4_across_labels",
+      "status": "pass",
+      "detail": "1 calculated across two agreeing labels; 0 left empty because the labels disagree; 0 left empty because the labels were never compared (needs a person)",
+      "notes": [
+        {
+          "ticker": "ADI",
+          "full_year_label": "CostOfGoodsAndServicesSold",
+          "nine_month_label": "CostOfRevenue",
+          "period_end": "2020-10-31",
+          "overlapping_periods": 5,
+          "agreeing": 5,
+          "outcome": "calculated",
+          "metric": "cogs"
+        }
+      ]
+    },
+    {
+      "check": "no_new_labels",
+      "status": "pass",
+      "detail": "every downloaded label is mapped or ignored",
+      "unmapped": {}
+    }
+  ]
+}

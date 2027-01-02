@@ -1,0 +1,15 @@
+{
+  "old_snapshot": "20261124T022338Z",
+  "new_snapshot": "20261124T025359Z",
+  "status": "pass",
+  "counts": {
+    "unchanged": 106870,
+    "revised": 0,
+    "new_month": 0,
+    "new_record": 0,
+    "removed": 0
+  },
+  "date_column": "month",
+  "new_months": [],
+  "revised_months": []
+}

@@ -1,0 +1,57 @@
+[
+  {
+    "check": "one_value_per_match (base)",
+    "status": "pass",
+    "detail": "498 rows became 166 rows, one per ticker + role + calendar_quarter"
+  },
+  {
+    "check": "one_value_per_match (product)",
+    "status": "pass",
+    "detail": "6 ticker values, one answer each"
+  },
+  {
+    "check": "every_row_matched (product)",
+    "status": "pass",
+    "detail": "all 166 rows found their product"
+  },
+  {
+    "check": "one_value_per_match (market)",
+    "status": "pass",
+    "detail": "216 hs6 + calendar_quarter values, one answer each"
+  },
+  {
+    "check": "quarters_add_up_to_months (market_imports_usd)",
+    "status": "pass",
+    "detail": "314,884,975,628 in the months = 314,884,975,628 in the quarters (27 complete quarters)"
+  },
+  {
+    "check": "quarters_add_up_to_months (market_exports_usd)",
+    "status": "pass",
+    "detail": "423,389,704,795 in the months = 423,389,704,795 in the quarters (27 complete quarters)"
+  },
+  {
+    "check": "incomplete_quarters_left_empty (market)",
+    "status": "pass",
+    "detail": "2 quarter(s) without all 3 months are flagged and left empty: 2019Q4, 2026Q4"
+  },
+  {
+    "check": "rows_unchanged",
+    "status": "pass",
+    "detail": "166 rows before and after the lookups"
+  },
+  {
+    "check": "totals_unchanged (inventory)",
+    "status": "pass",
+    "detail": "766,245,696,000 before and after"
+  },
+  {
+    "check": "totals_unchanged (revenue)",
+    "status": "pass",
+    "detail": "1,106,031,867,000 before and after"
+  },
+  {
+    "check": "totals_unchanged (cogs)",
+    "status": "pass",
+    "detail": "526,213,932,000 before and after"
+  }
+]

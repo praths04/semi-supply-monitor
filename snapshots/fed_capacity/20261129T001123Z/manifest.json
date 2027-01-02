@@ -1,0 +1,45 @@
+{
+  "source": "fed_capacity",
+  "run_id": "20261129T001123Z",
+  "pulled_at": "2026-11-29T00:11:23+00:00",
+  "rows": 246,
+  "columns": [
+    "series_id",
+    "month",
+    "value",
+    "pulled_at"
+  ],
+  "start_month": "2020-01",
+  "series_info": {
+    "CAPUTLG3344S": {
+      "title": "Capacity Utilization: Manufacturing: Durable Goods: Semiconductor and Other Electronic Component (NAICS = 3344)",
+      "units": "Percent",
+      "frequency": "Monthly",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "last_updated": "2026-11-24 11:07:36-06",
+      "observation_end": "2026-10-01"
+    },
+    "IPG3344S": {
+      "title": "Industrial Production: Manufacturing: Durable Goods: Semiconductor and Other Electronic Component (NAICS = 3344)",
+      "units": "Index 2022=100",
+      "frequency": "Monthly",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "last_updated": "2026-11-24 11:06:03-06",
+      "observation_end": "2026-10-01"
+    },
+    "CAPG3344S": {
+      "title": "Industrial Capacity: Manufacturing: Durable Goods: Semiconductor and Other Electronic Component (NAICS = 3344)",
+      "units": "Index 2022=100",
+      "frequency": "Monthly",
+      "seasonal_adjustment": "Seasonally Adjusted",
+      "last_updated": "2026-11-24 11:05:21-06",
+      "observation_end": "2026-10-01"
+    }
+  },
+  "latest_period_by_series": {
+    "CAPG3344S": "2026-10",
+    "CAPUTLG3344S": "2026-10",
+    "IPG3344S": "2026-10"
+  },
+  "errors": []
+}

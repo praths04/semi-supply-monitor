@@ -1,0 +1,32 @@
+[
+  {
+    "check": "one_value_per_match (industry)",
+    "status": "pass",
+    "detail": "16 flow + hs6 values, one answer each"
+  },
+  {
+    "check": "every_row_matched (industry)",
+    "status": "pass",
+    "detail": "all 308,402 rows found their industry"
+  },
+  {
+    "check": "one_value_per_match (fed)",
+    "status": "pass",
+    "detail": "82 month values, one answer each"
+  },
+  {
+    "check": "covers_periods (fed)",
+    "status": "pass",
+    "detail": "206,886 rows where fed applies all have values (82 month values)"
+  },
+  {
+    "check": "rows_unchanged",
+    "status": "pass",
+    "detail": "308,402 rows before and after the lookups"
+  },
+  {
+    "check": "totals_unchanged (total_value_usd)",
+    "status": "pass",
+    "detail": "1,240,704,499,864 before and after"
+  }
+]

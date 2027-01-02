@@ -1,0 +1,1021 @@
+{
+  "run_id": "20261122T005147Z",
+  "pulled_at": "2026-11-22T00:51:47+00:00",
+  "start_month": "2020-01",
+  "rows": 106870,
+  "latest_month_by_flow": {
+    "exports": "2026-09",
+    "imports": "2026-09"
+  },
+  "errors": [],
+  "requests": [
+    {
+      "flow": "imports",
+      "hs6": "280461",
+      "from": "2020-01",
+      "to": "2020-12",
+      "status": "ok",
+      "rows": 362,
+      "seconds": 3.7
+    },
+    {
+      "flow": "imports",
+      "hs6": "280461",
+      "from": "2021-01",
+      "to": "2021-12",
+      "status": "ok",
+      "rows": 373,
+      "seconds": 3.4
+    },
+    {
+      "flow": "imports",
+      "hs6": "280461",
+      "from": "2022-01",
+      "to": "2022-12",
+      "status": "ok",
+      "rows": 374,
+      "seconds": 8.3
+    },
+    {
+      "flow": "imports",
+      "hs6": "280461",
+      "from": "2023-01",
+      "to": "2023-12",
+      "status": "ok",
+      "rows": 335,
+      "seconds": 3.8
+    },
+    {
+      "flow": "imports",
+      "hs6": "280461",
+      "from": "2024-01",
+      "to": "2024-12",
+      "status": "ok",
+      "rows": 362,
+      "seconds": 4.6
+    },
+    {
+      "flow": "imports",
+      "hs6": "280461",
+      "from": "2025-01",
+      "to": "2025-12",
+      "status": "ok",
+      "rows": 372,
+      "seconds": 8.5
+    },
+    {
+      "flow": "imports",
+      "hs6": "280461",
+      "from": "2026-01",
+      "to": "2026-11",
+      "status": "ok",
+      "rows": 226,
+      "seconds": 19.0
+    },
+    {
+      "flow": "imports",
+      "hs6": "381800",
+      "from": "2020-01",
+      "to": "2020-12",
+      "status": "ok",
+      "rows": 659,
+      "seconds": 92.1
+    },
+    {
+      "flow": "imports",
+      "hs6": "381800",
+      "from": "2021-01",
+      "to": "2021-12",
+      "status": "ok",
+      "rows": 618,
+      "seconds": 7.7
+    },
+    {
+      "flow": "imports",
+      "hs6": "381800",
+      "from": "2022-01",
+      "to": "2022-12",
+      "status": "ok",
+      "rows": 723,
+      "seconds": 18.3
+    },
+    {
+      "flow": "imports",
+      "hs6": "381800",
+      "from": "2023-01",
+      "to": "2023-12",
+      "status": "ok",
+      "rows": 664,
+      "seconds": 3.4
+    },
+    {
+      "flow": "imports",
+      "hs6": "381800",
+      "from": "2024-01",
+      "to": "2024-12",
+      "status": "ok",
+      "rows": 625,
+      "seconds": 3.4
+    },
+    {
+      "flow": "imports",
+      "hs6": "381800",
+      "from": "2025-01",
+      "to": "2025-12",
+      "status": "ok",
+      "rows": 633,
+      "seconds": 3.2
+    },
+    {
+      "flow": "imports",
+      "hs6": "381800",
+      "from": "2026-01",
+      "to": "2026-11",
+      "status": "ok",
+      "rows": 503,
+      "seconds": 2.8
+    },
+    {
+      "flow": "imports",
+      "hs6": "280429",
+      "from": "2020-01",
+      "to": "2020-12",
+      "status": "ok",
+      "rows": 421,
+      "seconds": 2.8
+    },
+    {
+      "flow": "imports",
+      "hs6": "280429",
+      "from": "2021-01",
+      "to": "2021-12",
+      "status": "ok",
+      "rows": 411,
+      "seconds": 0.5
+    },
+    {
+      "flow": "imports",
+      "hs6": "280429",
+      "from": "2022-01",
+      "to": "2022-12",
+      "status": "ok",
+      "rows": 458,
+      "seconds": 0.5
+    },
+    {
+      "flow": "imports",
+      "hs6": "280429",
+      "from": "2023-01",
+      "to": "2023-12",
+      "status": "ok",
+      "rows": 455,
+      "seconds": 2.7
+    },
+    {
+      "flow": "imports",
+      "hs6": "280429",
+      "from": "2024-01",
+      "to": "2024-12",
+      "status": "ok",
+      "rows": 402,
+      "seconds": 0.5
+    },
+    {
+      "flow": "imports",
+      "hs6": "280429",
+      "from": "2025-01",
+      "to": "2025-12",
+      "status": "ok",
+      "rows": 417,
+      "seconds": 0.5
+    },
+    {
+      "flow": "imports",
+      "hs6": "280429",
+      "from": "2026-01",
+      "to": "2026-11",
+      "status": "ok",
+      "rows": 300,
+      "seconds": 2.5
+    },
+    {
+      "flow": "imports",
+      "hs6": "848620",
+      "from": "2020-01",
+      "to": "2020-12",
+      "status": "ok",
+      "rows": 564,
+      "seconds": 3.2
+    },
+    {
+      "flow": "imports",
+      "hs6": "848620",
+      "from": "2021-01",
+      "to": "2021-12",
+      "status": "ok",
+      "rows": 613,
+      "seconds": 1.8
+    },
+    {
+      "flow": "imports",
+      "hs6": "848620",
+      "from": "2022-01",
+      "to": "2022-12",
+      "status": "ok",
+      "rows": 620,
+      "seconds": 0.8
+    },
+    {
+      "flow": "imports",
+      "hs6": "848620",
+      "from": "2023-01",
+      "to": "2023-12",
+      "status": "ok",
+      "rows": 664,
+      "seconds": 0.8
+    },
+    {
+      "flow": "imports",
+      "hs6": "848620",
+      "from": "2024-01",
+      "to": "2024-12",
+      "status": "ok",
+      "rows": 669,
+      "seconds": 0.9
+    },
+    {
+      "flow": "imports",
+      "hs6": "848620",
+      "from": "2025-01",
+      "to": "2025-12",
+      "status": "ok",
+      "rows": 698,
+      "seconds": 2.8
+    },
+    {
+      "flow": "imports",
+      "hs6": "848620",
+      "from": "2026-01",
+      "to": "2026-11",
+      "status": "ok",
+      "rows": 485,
+      "seconds": 2.5
+    },
+    {
+      "flow": "imports",
+      "hs6": "854231",
+      "from": "2020-01",
+      "to": "2020-12",
+      "status": "ok",
+      "rows": 1137,
+      "seconds": 1.4
+    },
+    {
+      "flow": "imports",
+      "hs6": "854231",
+      "from": "2021-01",
+      "to": "2021-12",
+      "status": "ok",
+      "rows": 1217,
+      "seconds": 1.2
+    },
+    {
+      "flow": "imports",
+      "hs6": "854231",
+      "from": "2022-01",
+      "to": "2022-12",
+      "status": "ok",
+      "rows": 1185,
+      "seconds": 2.2
+    },
+    {
+      "flow": "imports",
+      "hs6": "854231",
+      "from": "2023-01",
+      "to": "2023-12",
+      "status": "ok",
+      "rows": 1230,
+      "seconds": 3.3
+    },
+    {
+      "flow": "imports",
+      "hs6": "854231",
+      "from": "2024-01",
+      "to": "2024-12",
+      "status": "ok",
+      "rows": 1120,
+      "seconds": 3.1
+    },
+    {
+      "flow": "imports",
+      "hs6": "854231",
+      "from": "2025-01",
+      "to": "2025-12",
+      "status": "ok",
+      "rows": 1124,
+      "seconds": 1.0
+    },
+    {
+      "flow": "imports",
+      "hs6": "854231",
+      "from": "2026-01",
+      "to": "2026-11",
+      "status": "ok",
+      "rows": 788,
+      "seconds": 0.9
+    },
+    {
+      "flow": "imports",
+      "hs6": "854232",
+      "from": "2020-01",
+      "to": "2020-12",
+      "status": "ok",
+      "rows": 762,
+      "seconds": 1.4
+    },
+    {
+      "flow": "imports",
+      "hs6": "854232",
+      "from": "2021-01",
+      "to": "2021-12",
+      "status": "ok",
+      "rows": 749,
+      "seconds": 0.8
+    },
+    {
+      "flow": "imports",
+      "hs6": "854232",
+      "from": "2022-01",
+      "to": "2022-12",
+      "status": "ok",
+      "rows": 870,
+      "seconds": 2.7
+    },
+    {
+      "flow": "imports",
+      "hs6": "854232",
+      "from": "2023-01",
+      "to": "2023-12",
+      "status": "ok",
+      "rows": 775,
+      "seconds": 0.7
+    },
+    {
+      "flow": "imports",
+      "hs6": "854232",
+      "from": "2024-01",
+      "to": "2024-12",
+      "status": "ok",
+      "rows": 775,
+      "seconds": 3.4
+    },
+    {
+      "flow": "imports",
+      "hs6": "854232",
+      "from": "2025-01",
+      "to": "2025-12",
+      "status": "ok",
+      "rows": 755,
+      "seconds": 0.8
+    },
+    {
+      "flow": "imports",
+      "hs6": "854232",
+      "from": "2026-01",
+      "to": "2026-11",
+      "status": "ok",
+      "rows": 585,
+      "seconds": 0.8
+    },
+    {
+      "flow": "imports",
+      "hs6": "854233",
+      "from": "2020-01",
+      "to": "2020-12",
+      "status": "ok",
+      "rows": 807,
+      "seconds": 1.2
+    },
+    {
+      "flow": "imports",
+      "hs6": "854233",
+      "from": "2021-01",
+      "to": "2021-12",
+      "status": "ok",
+      "rows": 794,
+      "seconds": 1.1
+    },
+    {
+      "flow": "imports",
+      "hs6": "854233",
+      "from": "2022-01",
+      "to": "2022-12",
+      "status": "ok",
+      "rows": 844,
+      "seconds": 0.7
+    },
+    {
+      "flow": "imports",
+      "hs6": "854233",
+      "from": "2023-01",
+      "to": "2023-12",
+      "status": "ok",
+      "rows": 765,
+      "seconds": 0.8
+    },
+    {
+      "flow": "imports",
+      "hs6": "854233",
+      "from": "2024-01",
+      "to": "2024-12",
+      "status": "ok",
+      "rows": 761,
+      "seconds": 0.7
+    },
+    {
+      "flow": "imports",
+      "hs6": "854233",
+      "from": "2025-01",
+      "to": "2025-12",
+      "status": "ok",
+      "rows": 735,
+      "seconds": 2.7
+    },
+    {
+      "flow": "imports",
+      "hs6": "854233",
+      "from": "2026-01",
+      "to": "2026-11",
+      "status": "ok",
+      "rows": 574,
+      "seconds": 0.7
+    },
+    {
+      "flow": "imports",
+      "hs6": "854239",
+      "from": "2020-01",
+      "to": "2020-12",
+      "status": "ok",
+      "rows": 1093,
+      "seconds": 1.7
+    },
+    {
+      "flow": "imports",
+      "hs6": "854239",
+      "from": "2021-01",
+      "to": "2021-12",
+      "status": "ok",
+      "rows": 1184,
+      "seconds": 1.1
+    },
+    {
+      "flow": "imports",
+      "hs6": "854239",
+      "from": "2022-01",
+      "to": "2022-12",
+      "status": "ok",
+      "rows": 1277,
+      "seconds": 1.6
+    },
+    {
+      "flow": "imports",
+      "hs6": "854239",
+      "from": "2023-01",
+      "to": "2023-12",
+      "status": "ok",
+      "rows": 1156,
+      "seconds": 1.0
+    },
+    {
+      "flow": "imports",
+      "hs6": "854239",
+      "from": "2024-01",
+      "to": "2024-12",
+      "status": "ok",
+      "rows": 1102,
+      "seconds": 1.0
+    },
+    {
+      "flow": "imports",
+      "hs6": "854239",
+      "from": "2025-01",
+      "to": "2025-12",
+      "status": "ok",
+      "rows": 1109,
+      "seconds": 1.0
+    },
+    {
+      "flow": "imports",
+      "hs6": "854239",
+      "from": "2026-01",
+      "to": "2026-11",
+      "status": "ok",
+      "rows": 766,
+      "seconds": 0.9
+    },
+    {
+      "flow": "exports",
+      "hs6": "280461",
+      "from": "2020-01",
+      "to": "2020-12",
+      "status": "ok",
+      "rows": 650,
+      "seconds": 12.0
+    },
+    {
+      "flow": "exports",
+      "hs6": "280461",
+      "from": "2021-01",
+      "to": "2021-12",
+      "status": "ok",
+      "rows": 718,
+      "seconds": 10.4
+    },
+    {
+      "flow": "exports",
+      "hs6": "280461",
+      "from": "2022-01",
+      "to": "2022-12",
+      "status": "ok",
+      "rows": 679,
+      "seconds": 0.9
+    },
+    {
+      "flow": "exports",
+      "hs6": "280461",
+      "from": "2023-01",
+      "to": "2023-12",
+      "status": "ok",
+      "rows": 617,
+      "seconds": 0.7
+    },
+    {
+      "flow": "exports",
+      "hs6": "280461",
+      "from": "2024-01",
+      "to": "2024-12",
+      "status": "ok",
+      "rows": 648,
+      "seconds": 0.8
+    },
+    {
+      "flow": "exports",
+      "hs6": "280461",
+      "from": "2025-01",
+      "to": "2025-12",
+      "status": "ok",
+      "rows": 592,
+      "seconds": 0.8
+    },
+    {
+      "flow": "exports",
+      "hs6": "280461",
+      "from": "2026-01",
+      "to": "2026-11",
+      "status": "ok",
+      "rows": 460,
+      "seconds": 11.0
+    },
+    {
+      "flow": "exports",
+      "hs6": "381800",
+      "from": "2020-01",
+      "to": "2020-12",
+      "status": "ok",
+      "rows": 871,
+      "seconds": 10.5
+    },
+    {
+      "flow": "exports",
+      "hs6": "381800",
+      "from": "2021-01",
+      "to": "2021-12",
+      "status": "ok",
+      "rows": 929,
+      "seconds": 0.6
+    },
+    {
+      "flow": "exports",
+      "hs6": "381800",
+      "from": "2022-01",
+      "to": "2022-12",
+      "status": "ok",
+      "rows": 914,
+      "seconds": 0.5
+    },
+    {
+      "flow": "exports",
+      "hs6": "381800",
+      "from": "2023-01",
+      "to": "2023-12",
+      "status": "ok",
+      "rows": 975,
+      "seconds": 0.5
+    },
+    {
+      "flow": "exports",
+      "hs6": "381800",
+      "from": "2024-01",
+      "to": "2024-12",
+      "status": "ok",
+      "rows": 915,
+      "seconds": 0.7
+    },
+    {
+      "flow": "exports",
+      "hs6": "381800",
+      "from": "2025-01",
+      "to": "2025-12",
+      "status": "ok",
+      "rows": 759,
+      "seconds": 0.8
+    },
+    {
+      "flow": "exports",
+      "hs6": "381800",
+      "from": "2026-01",
+      "to": "2026-11",
+      "status": "ok",
+      "rows": 605,
+      "seconds": 0.5
+    },
+    {
+      "flow": "exports",
+      "hs6": "280429",
+      "from": "2020-01",
+      "to": "2020-12",
+      "status": "ok",
+      "rows": 1085,
+      "seconds": 0.8
+    },
+    {
+      "flow": "exports",
+      "hs6": "280429",
+      "from": "2021-01",
+      "to": "2021-12",
+      "status": "ok",
+      "rows": 1061,
+      "seconds": 0.4
+    },
+    {
+      "flow": "exports",
+      "hs6": "280429",
+      "from": "2022-01",
+      "to": "2022-12",
+      "status": "ok",
+      "rows": 1095,
+      "seconds": 1.1
+    },
+    {
+      "flow": "exports",
+      "hs6": "280429",
+      "from": "2023-01",
+      "to": "2023-12",
+      "status": "ok",
+      "rows": 1087,
+      "seconds": 0.8
+    },
+    {
+      "flow": "exports",
+      "hs6": "280429",
+      "from": "2024-01",
+      "to": "2024-12",
+      "status": "ok",
+      "rows": 1142,
+      "seconds": 0.8
+    },
+    {
+      "flow": "exports",
+      "hs6": "280429",
+      "from": "2025-01",
+      "to": "2025-12",
+      "status": "ok",
+      "rows": 1181,
+      "seconds": 0.6
+    },
+    {
+      "flow": "exports",
+      "hs6": "280429",
+      "from": "2026-01",
+      "to": "2026-11",
+      "status": "ok",
+      "rows": 789,
+      "seconds": 0.4
+    },
+    {
+      "flow": "exports",
+      "hs6": "848620",
+      "from": "2020-01",
+      "to": "2020-12",
+      "status": "ok",
+      "rows": 955,
+      "seconds": 0.6
+    },
+    {
+      "flow": "exports",
+      "hs6": "848620",
+      "from": "2021-01",
+      "to": "2021-12",
+      "status": "ok",
+      "rows": 978,
+      "seconds": 10.7
+    },
+    {
+      "flow": "exports",
+      "hs6": "848620",
+      "from": "2022-01",
+      "to": "2022-12",
+      "status": "ok",
+      "rows": 996,
+      "seconds": 0.8
+    },
+    {
+      "flow": "exports",
+      "hs6": "848620",
+      "from": "2023-01",
+      "to": "2023-12",
+      "status": "ok",
+      "rows": 1049,
+      "seconds": 0.7
+    },
+    {
+      "flow": "exports",
+      "hs6": "848620",
+      "from": "2024-01",
+      "to": "2024-12",
+      "status": "ok",
+      "rows": 1005,
+      "seconds": 0.6
+    },
+    {
+      "flow": "exports",
+      "hs6": "848620",
+      "from": "2025-01",
+      "to": "2025-12",
+      "status": "ok",
+      "rows": 968,
+      "seconds": 0.5
+    },
+    {
+      "flow": "exports",
+      "hs6": "848620",
+      "from": "2026-01",
+      "to": "2026-11",
+      "status": "ok",
+      "rows": 719,
+      "seconds": 11.5
+    },
+    {
+      "flow": "exports",
+      "hs6": "854231",
+      "from": "2020-01",
+      "to": "2020-12",
+      "status": "ok",
+      "rows": 1848,
+      "seconds": 1.2
+    },
+    {
+      "flow": "exports",
+      "hs6": "854231",
+      "from": "2021-01",
+      "to": "2021-12",
+      "status": "ok",
+      "rows": 1800,
+      "seconds": 0.7
+    },
+    {
+      "flow": "exports",
+      "hs6": "854231",
+      "from": "2022-01",
+      "to": "2022-12",
+      "status": "ok",
+      "rows": 1883,
+      "seconds": 0.9
+    },
+    {
+      "flow": "exports",
+      "hs6": "854231",
+      "from": "2023-01",
+      "to": "2023-12",
+      "status": "ok",
+      "rows": 1918,
+      "seconds": 0.8
+    },
+    {
+      "flow": "exports",
+      "hs6": "854231",
+      "from": "2024-01",
+      "to": "2024-12",
+      "status": "ok",
+      "rows": 1707,
+      "seconds": 0.7
+    },
+    {
+      "flow": "exports",
+      "hs6": "854231",
+      "from": "2025-01",
+      "to": "2025-12",
+      "status": "ok",
+      "rows": 1809,
+      "seconds": 0.8
+    },
+    {
+      "flow": "exports",
+      "hs6": "854231",
+      "from": "2026-01",
+      "to": "2026-11",
+      "status": "ok",
+      "rows": 1289,
+      "seconds": 0.8
+    },
+    {
+      "flow": "exports",
+      "hs6": "854232",
+      "from": "2020-01",
+      "to": "2020-12",
+      "status": "ok",
+      "rows": 1504,
+      "seconds": 0.9
+    },
+    {
+      "flow": "exports",
+      "hs6": "854232",
+      "from": "2021-01",
+      "to": "2021-12",
+      "status": "ok",
+      "rows": 1472,
+      "seconds": 0.6
+    },
+    {
+      "flow": "exports",
+      "hs6": "854232",
+      "from": "2022-01",
+      "to": "2022-12",
+      "status": "ok",
+      "rows": 1490,
+      "seconds": 0.6
+    },
+    {
+      "flow": "exports",
+      "hs6": "854232",
+      "from": "2023-01",
+      "to": "2023-12",
+      "status": "ok",
+      "rows": 1466,
+      "seconds": 0.6
+    },
+    {
+      "flow": "exports",
+      "hs6": "854232",
+      "from": "2024-01",
+      "to": "2024-12",
+      "status": "ok",
+      "rows": 1388,
+      "seconds": 0.8
+    },
+    {
+      "flow": "exports",
+      "hs6": "854232",
+      "from": "2025-01",
+      "to": "2025-12",
+      "status": "ok",
+      "rows": 1379,
+      "seconds": 0.6
+    },
+    {
+      "flow": "exports",
+      "hs6": "854232",
+      "from": "2026-01",
+      "to": "2026-11",
+      "status": "ok",
+      "rows": 1075,
+      "seconds": 0.6
+    },
+    {
+      "flow": "exports",
+      "hs6": "854233",
+      "from": "2020-01",
+      "to": "2020-12",
+      "status": "ok",
+      "rows": 1273,
+      "seconds": 0.8
+    },
+    {
+      "flow": "exports",
+      "hs6": "854233",
+      "from": "2021-01",
+      "to": "2021-12",
+      "status": "ok",
+      "rows": 1348,
+      "seconds": 0.6
+    },
+    {
+      "flow": "exports",
+      "hs6": "854233",
+      "from": "2022-01",
+      "to": "2022-12",
+      "status": "ok",
+      "rows": 1389,
+      "seconds": 0.6
+    },
+    {
+      "flow": "exports",
+      "hs6": "854233",
+      "from": "2023-01",
+      "to": "2023-12",
+      "status": "ok",
+      "rows": 1353,
+      "seconds": 1.3
+    },
+    {
+      "flow": "exports",
+      "hs6": "854233",
+      "from": "2024-01",
+      "to": "2024-12",
+      "status": "ok",
+      "rows": 1329,
+      "seconds": 0.6
+    },
+    {
+      "flow": "exports",
+      "hs6": "854233",
+      "from": "2025-01",
+      "to": "2025-12",
+      "status": "ok",
+      "rows": 1287,
+      "seconds": 0.6
+    },
+    {
+      "flow": "exports",
+      "hs6": "854233",
+      "from": "2026-01",
+      "to": "2026-11",
+      "status": "ok",
+      "rows": 915,
+      "seconds": 0.5
+    },
+    {
+      "flow": "exports",
+      "hs6": "854239",
+      "from": "2020-01",
+      "to": "2020-12",
+      "status": "ok",
+      "rows": 1678,
+      "seconds": 1.1
+    },
+    {
+      "flow": "exports",
+      "hs6": "854239",
+      "from": "2021-01",
+      "to": "2021-12",
+      "status": "ok",
+      "rows": 1776,
+      "seconds": 0.8
+    },
+    {
+      "flow": "exports",
+      "hs6": "854239",
+      "from": "2022-01",
+      "to": "2022-12",
+      "status": "ok",
+      "rows": 1840,
+      "seconds": 0.7
+    },
+    {
+      "flow": "exports",
+      "hs6": "854239",
+      "from": "2023-01",
+      "to": "2023-12",
+      "status": "ok",
+      "rows": 1737,
+      "seconds": 0.7
+    },
+    {
+      "flow": "exports",
+      "hs6": "854239",
+      "from": "2024-01",
+      "to": "2024-12",
+      "status": "ok",
+      "rows": 1633,
+      "seconds": 0.7
+    },
+    {
+      "flow": "exports",
+      "hs6": "854239",
+      "from": "2025-01",
+      "to": "2025-12",
+      "status": "ok",
+      "rows": 1691,
+      "seconds": 0.7
+    },
+    {
+      "flow": "exports",
+      "hs6": "854239",
+      "from": "2026-01",
+      "to": "2026-11",
+      "status": "ok",
+      "rows": 1106,
+      "seconds": 0.7
+    }
+  ]
+}

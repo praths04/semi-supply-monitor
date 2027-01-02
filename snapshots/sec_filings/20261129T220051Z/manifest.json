@@ -1,0 +1,144 @@
+{
+  "source": "sec_filings",
+  "run_id": "20261129T220051Z",
+  "pulled_at": "2026-11-29T22:00:51+00:00",
+  "rows": 2860,
+  "columns": [
+    "ticker",
+    "tag",
+    "start",
+    "end",
+    "val",
+    "fy",
+    "fp",
+    "form",
+    "filed",
+    "frame",
+    "accn",
+    "pulled_at"
+  ],
+  "start_date": "2020-01-01",
+  "companies": {
+    "MU": {
+      "cik": 723125,
+      "sec_name": "MICRON TECHNOLOGY INC",
+      "tags_found": [
+        "ContractWithCustomerLiabilityRevenueRecognized",
+        "CostOfGoodsAndServicesSold",
+        "DeferredTaxAssetsInventory",
+        "IncreaseDecreaseInInventories",
+        "InventoryFinishedGoodsNetOfReserves",
+        "InventoryNet",
+        "InventoryRawMaterialsAndSuppliesNetOfReserves",
+        "InventoryWorkInProcessNetOfReserves",
+        "InventoryWriteDown",
+        "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "RevenueRemainingPerformanceObligation"
+      ],
+      "facts": 474,
+      "latest_filing": "2026-10-09",
+      "latest_period_end": "2026-09-03"
+    },
+    "INTC": {
+      "cik": 50863,
+      "sec_name": "INTEL CORP",
+      "tags_found": [
+        "CostOfGoodsAndServicesSold",
+        "DeferredTaxAssetsInventory",
+        "DisposalGroupIncludingDiscontinuedOperationInventoryCurrent",
+        "IncreaseDecreaseInInventories",
+        "InventoryFinishedGoodsNetOfReserves",
+        "InventoryNet",
+        "InventoryRawMaterialsNetOfReserves",
+        "InventoryWorkInProcessNetOfReserves",
+        "RevenueFromContractWithCustomerExcludingAssessedTax"
+      ],
+      "facts": 435,
+      "latest_filing": "2026-10-30",
+      "latest_period_end": "2026-09-26"
+    },
+    "ADI": {
+      "cik": 6281,
+      "sec_name": "ANALOG DEVICES INC",
+      "tags_found": [
+        "CostOfGoodsAndServicesSold",
+        "CostOfRevenue",
+        "DeferredTaxAssetsInventory",
+        "DeferredTaxLiabilitiesDeferredExpenseCapitalizedInventoryCosts",
+        "IncreaseDecreaseInInventories",
+        "InventoryFinishedGoods",
+        "InventoryNet",
+        "InventoryRawMaterials",
+        "InventoryWorkInProcess",
+        "RevenueFromContractWithCustomerExcludingAssessedTax"
+      ],
+      "facts": 409,
+      "latest_filing": "2026-11-24",
+      "latest_period_end": "2026-10-31"
+    },
+    "MTSI": {
+      "cik": 1493594,
+      "sec_name": "MACOM Technology Solutions Holdings, Inc.",
+      "tags_found": [
+        "ContractWithCustomerLiabilityRevenueRecognized",
+        "CostOfGoodsAndServicesSold",
+        "DeferredRevenue",
+        "DeferredRevenueCurrent",
+        "DeferredTaxAssetIntraEntityTransferAssetOtherThanInventory",
+        "IncreaseDecreaseInInventories",
+        "InventoryFinishedGoodsNetOfReserves",
+        "InventoryNet",
+        "InventoryRawMaterialsNetOfReserves",
+        "InventoryWorkInProcessNetOfReserves",
+        "Revenues"
+      ],
+      "facts": 518,
+      "latest_filing": "2026-11-12",
+      "latest_period_end": "2026-10-02"
+    },
+    "AMAT": {
+      "cik": 6951,
+      "sec_name": "APPLIED MATERIALS INC /DE",
+      "tags_found": [
+        "ContractWithCustomerLiabilityRevenueRecognized",
+        "CostOfGoodsAndServicesSold",
+        "DeferredTaxAssetsInventory",
+        "IncreaseDecreaseInInventories",
+        "InventoryFinishedGoodsNetOfReserves",
+        "InventoryNet",
+        "InventoryRawMaterialsNetOfReserves",
+        "InventoryWorkInProcessNetOfReserves",
+        "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "Revenues"
+      ],
+      "facts": 463,
+      "latest_filing": "2026-08-20",
+      "latest_period_end": "2026-07-26"
+    },
+    "KLAC": {
+      "cik": 319201,
+      "sec_name": "KLA CORP",
+      "tags_found": [
+        "ContractWithCustomerAssetCumulativeCatchUpAdjustmentToRevenueModificationOfContract",
+        "ContractWithCustomerLiabilityRevenueRecognized",
+        "CostOfRevenue",
+        "IncreaseDecreaseInInventories",
+        "InventoryFinishedGoods",
+        "InventoryFinishedGoodsNetOfReserves",
+        "InventoryNet",
+        "InventoryRawMaterials",
+        "InventoryRawMaterialsNetOfReserves",
+        "InventoryWorkInProcess",
+        "InventoryWorkInProcessNetOfReserves",
+        "OtherInventoriesSpareParts",
+        "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "RevenueFromRelatedParties",
+        "RevenueRemainingPerformanceObligation"
+      ],
+      "facts": 561,
+      "latest_filing": "2026-10-29",
+      "latest_period_end": "2026-09-30"
+    }
+  },
+  "errors": []
+}

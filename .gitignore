@@ -1,0 +1,6 @@
+# The pipeline-data branch: everything the automated pipeline needs between runs.
+# Left out: local-only work folders and the onboarding assistant's saved runs.
+assistant_runs/
+explore/
+exports/
+.DS_Store

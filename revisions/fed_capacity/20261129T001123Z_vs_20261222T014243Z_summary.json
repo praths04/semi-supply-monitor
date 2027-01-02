@@ -1,0 +1,78 @@
+{
+  "old_snapshot": "20261129T001123Z",
+  "new_snapshot": "20261222T014243Z",
+  "status": "pass",
+  "counts": {
+    "unchanged": 236,
+    "revised": 10,
+    "new_month": 3,
+    "new_record": 0,
+    "removed": 0
+  },
+  "date_column": "month",
+  "new_months": [
+    "2026-11"
+  ],
+  "revised_months": [
+    {
+      "series_id": "CAPUTLG3344S",
+      "month": "2026-06",
+      "records": 1,
+      "net_change": -0.02359999999998763
+    },
+    {
+      "series_id": "CAPUTLG3344S",
+      "month": "2026-07",
+      "records": 1,
+      "net_change": -0.04749999999999943
+    },
+    {
+      "series_id": "CAPUTLG3344S",
+      "month": "2026-08",
+      "records": 1,
+      "net_change": -0.07120000000000459
+    },
+    {
+      "series_id": "CAPUTLG3344S",
+      "month": "2026-09",
+      "records": 1,
+      "net_change": 0.8815000000000026
+    },
+    {
+      "series_id": "CAPUTLG3344S",
+      "month": "2026-10",
+      "records": 1,
+      "net_change": -0.14090000000000202
+    },
+    {
+      "series_id": "IPG3344S",
+      "month": "2026-06",
+      "records": 1,
+      "net_change": -0.03839999999999577
+    },
+    {
+      "series_id": "IPG3344S",
+      "month": "2026-07",
+      "records": 1,
+      "net_change": -0.07810000000000628
+    },
+    {
+      "series_id": "IPG3344S",
+      "month": "2026-08",
+      "records": 1,
+      "net_change": -0.11829999999997654
+    },
+    {
+      "series_id": "IPG3344S",
+      "month": "2026-09",
+      "records": 1,
+      "net_change": 1.479299999999995
+    },
+    {
+      "series_id": "IPG3344S",
+      "month": "2026-10",
+      "records": 1,
+      "net_change": -0.23910000000000764
+    }
+  ]
+}

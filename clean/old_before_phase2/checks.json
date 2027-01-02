@@ -1,0 +1,71 @@
+{
+  "snapshot": "20261124T025359Z",
+  "checks": [
+    {
+      "check": "labels_match_census",
+      "status": "pass",
+      "detail": "0 rows where our label disagrees with Census"
+    },
+    {
+      "check": "no_duplicate_records",
+      "status": "pass",
+      "detail": "0 duplicate records on key ['flow', 'hs6', 'country_code', 'month', 'origin']"
+    },
+    {
+      "check": "countries_add_up_to_total",
+      "status": "pass",
+      "detail": "2590 of 2590 groups reconcile; 0 groups have no official total row",
+      "worst_mismatches": [
+        {
+          "flow": "exports",
+          "hs6": "280429",
+          "month": "2020-01",
+          "origin": "all",
+          "countries": NaN,
+          "official": NaN,
+          "diff": 0
+        },
+        {
+          "flow": "exports",
+          "hs6": "280429",
+          "month": "2020-01",
+          "origin": "domestic",
+          "countries": NaN,
+          "official": NaN,
+          "diff": 0
+        },
+        {
+          "flow": "exports",
+          "hs6": "280429",
+          "month": "2020-01",
+          "origin": "foreign",
+          "countries": NaN,
+          "official": NaN,
+          "diff": 0
+        }
+      ]
+    },
+    {
+      "check": "origins_add_up",
+      "status": "pass",
+      "detail": "648 of 648 export product-months: U.S.-made + re-exported = all origins"
+    },
+    {
+      "check": "complete_coverage",
+      "status": "pass",
+      "detail": "all 16 flow/product combinations cover 81 months",
+      "first_month": "2020-01",
+      "latest_month": "2026-09"
+    },
+    {
+      "check": "transport_split_consistent",
+      "status": "pass",
+      "detail": "0 rows where air + vessel exceed the total"
+    },
+    {
+      "check": "missing_months_filled",
+      "status": "pass",
+      "detail": "136,535 country-months had no row and were filled with zero"
+    }
+  ]
+}

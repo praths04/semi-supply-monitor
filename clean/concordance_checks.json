@@ -1,0 +1,151 @@
+{
+  "source": "concordance",
+  "snapshot": "20261222T022706Z",
+  "checks": [
+    {
+      "check": "no_duplicate_records",
+      "status": "pass",
+      "detail": "0 duplicate records on key ['flow', 'hs10']"
+    },
+    {
+      "check": "industry_codes_valid",
+      "status": "warn",
+      "detail": "29,898 of 30,172 codes have a 6-digit industry code; 0 invalid among our products",
+      "invalid_examples": [
+        {
+          "flow": "imports",
+          "hs10": "0102210010",
+          "naics": "1121XX"
+        },
+        {
+          "flow": "imports",
+          "hs10": "0102210020",
+          "naics": "1121XX"
+        },
+        {
+          "flow": "imports",
+          "hs10": "0102210030",
+          "naics": "1121XX"
+        },
+        {
+          "flow": "imports",
+          "hs10": "0102210050",
+          "naics": "1121XX"
+        },
+        {
+          "flow": "imports",
+          "hs10": "0102292011",
+          "naics": "1121XX"
+        }
+      ]
+    },
+    {
+      "check": "our_products_present",
+      "status": "pass",
+      "detail": "all 8 products present for imports and exports"
+    },
+    {
+      "check": "one_industry_per_product",
+      "status": "pass",
+      "detail": "each of our products maps to one industry per direction (16 checked)",
+      "mapping": [
+        {
+          "flow": "exports",
+          "hs6": "280429",
+          "industries": "325120",
+          "codes": 2
+        },
+        {
+          "flow": "exports",
+          "hs6": "280461",
+          "industries": "331410",
+          "codes": 1
+        },
+        {
+          "flow": "exports",
+          "hs6": "381800",
+          "industries": "325998",
+          "codes": 1
+        },
+        {
+          "flow": "exports",
+          "hs6": "848620",
+          "industries": "333242",
+          "codes": 1
+        },
+        {
+          "flow": "exports",
+          "hs6": "854231",
+          "industries": "334413",
+          "codes": 13
+        },
+        {
+          "flow": "exports",
+          "hs6": "854232",
+          "industries": "334413",
+          "codes": 6
+        },
+        {
+          "flow": "exports",
+          "hs6": "854233",
+          "industries": "334413",
+          "codes": 1
+        },
+        {
+          "flow": "exports",
+          "hs6": "854239",
+          "industries": "334413",
+          "codes": 6
+        },
+        {
+          "flow": "imports",
+          "hs6": "280429",
+          "industries": "325120",
+          "codes": 4
+        },
+        {
+          "flow": "imports",
+          "hs6": "280461",
+          "industries": "331410",
+          "codes": 1
+        },
+        {
+          "flow": "imports",
+          "hs6": "381800",
+          "industries": "334413",
+          "codes": 8
+        },
+        {
+          "flow": "imports",
+          "hs6": "848620",
+          "industries": "333242",
+          "codes": 1
+        },
+        {
+          "flow": "imports",
+          "hs6": "854231",
+          "industries": "334413",
+          "codes": 13
+        },
+        {
+          "flow": "imports",
+          "hs6": "854232",
+          "industries": "334413",
+          "codes": 9
+        },
+        {
+          "flow": "imports",
+          "hs6": "854233",
+          "industries": "334413",
+          "codes": 1
+        },
+        {
+          "flow": "imports",
+          "hs6": "854239",
+          "industries": "334413",
+          "codes": 8
+        }
+      ]
+    }
+  ]
+}

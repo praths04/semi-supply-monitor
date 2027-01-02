@@ -1,0 +1,34 @@
+{
+  "source": "fed_capacity",
+  "snapshot": "20261222T014243Z",
+  "checks": [
+    {
+      "check": "no_duplicate_records",
+      "status": "pass",
+      "detail": "0 duplicate records on key ['series_id', 'month']"
+    },
+    {
+      "check": "complete_coverage",
+      "status": "pass",
+      "detail": "all 3 series_id series cover 83 periods",
+      "first_period": "2020-01",
+      "latest_period": "2026-11"
+    },
+    {
+      "check": "no_missing_values",
+      "status": "pass",
+      "detail": "0 empty values in ['value']"
+    },
+    {
+      "check": "values_in_range",
+      "status": "pass",
+      "detail": "all 249 values inside their allowed ranges"
+    },
+    {
+      "check": "utilization_matches_ratio",
+      "status": "pass",
+      "detail": "83 of 83 months: utilization = production / capacity x 100 (largest gap 0.000 points)",
+      "worst_months": {}
+    }
+  ]
+}
