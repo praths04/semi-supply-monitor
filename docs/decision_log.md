@@ -404,3 +404,15 @@ the tool (marked "made in discussion"). Entries are never edited.
 - It writes no files; each call is logged to stderr (Claude Desktop's MCP log).
 - Built on the MCP Python SDK 2.x (MCPServer; version 1's FastMCP was renamed).
 
+## 2027-01-02: SEC fallback: keep the last clean data (approved in discussion)
+
+- If SEC can't be reached or refuses a pull (its check or pull step fails), the monthly run
+  keeps SEC's last clean table, skips SEC's remaining steps and carries on. The report's
+  freshness box says "Not refreshed this run: SEC filings: using the pull from <date>", and
+  the question server's answers carry the same note.
+- Why only SEC: filings change quarterly and only feed days of inventory, so a month's delay
+  is harmless. Census and Fed data are the report itself, so their failures still stop it.
+- A failed clean (the data's own checks) still stops the run: that is a data problem, not an
+  unreachable website.
+- Prompted by run #2 (Jan 1), which failed on SEC with a 403 (the wrong secret, since fixed).
+

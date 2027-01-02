@@ -52,7 +52,8 @@ def about(data: dict) -> dict:
     return {"data_month": data["month"], "report_built": data.get("generated") or f.get("report"),
             "census_released": f.get("released"), "pulled": f.get("pulled"),
             "source": "U.S. Census Bureau international trade (imports), via this project's monthly report",
-            "note": "Figures are exactly what the published report shows."}
+            "note": "Figures are exactly what the published report shows.",
+            "not_refreshed": data.get("not_refreshed", [])}
 
 
 def _guarded(fn):

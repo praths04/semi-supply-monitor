@@ -396,6 +396,17 @@ def revisions(revision_dir=None, snapshot_dir=None) -> list[dict]:
     return out
 
 
+def not_refreshed(path=None) -> list[dict]:
+    """Sources the last full run couldn't refresh (data/run_notes.json, written by run_all)."""
+    path = path or PROJECT_ROOT / "data" / "run_notes.json"
+    try:
+        notes = json.loads(path.read_text()).get("not_refreshed", {})
+    except (OSError, ValueError):
+        return []
+    return [{"source": REVISION_SOURCES.get(s, s), "step": n.get("step", ""), "last_pulled": n.get("last_pulled", "")}
+            for s, n in notes.items()]
+
+
 def revision_line(revs: list[dict]) -> str:
     parts = []
     for r in revs:
@@ -462,7 +473,7 @@ def build(trade, values, warned, shares, settings, templates, verified, releases
             "new_count": new, "market": market(shares, pm, month),
             "context": context(values, warned, month, settings.get("first_report_month", "2021-01")),
             "freshness": freshness(month, (releases or {}).get("releases", {}), today),
-            "revisions": revisions(), "revision_line": "",
+            "revisions": revisions(), "revision_line": "", "not_refreshed": not_refreshed(),
             "tables": tables(values, warned, month),
             "settings": {"kinds": settings["warning_kinds_needed"], "x": settings["warning_threshold_pct"],
                          "small": SMALL_SHARE_PCT},
@@ -481,7 +492,9 @@ def links(repo: str | None) -> dict:
     blob = repo.rstrip("/") + "/blob/main/"
     return {"Decision log": blob + "docs/decision_log.md", "Verified checks": blob + "reports/verified.yaml",
             "Warning rules": blob + "kpis/kpis.yaml", "Report wording": blob + "reports/templates.yaml",
-            "Backtest": blob + "docs/backtest.md", "Project": repo}
+            "Backtest": blob + "docs/backtest.md",
+            "Ask Claude about this report": repo.rstrip("/") + "#ask-claude-about-the-report-mcp-server",
+            "Project": repo}
 
 
 def main() -> None:

@@ -17,6 +17,10 @@ Usage:
 Exit codes: 0 done (or nothing new), 1 a step failed, 2 stopped for a person to review a
 change (python src/review_changes.py <source>).
 
+A source whose config says `if_unavailable: keep_last_clean` (SEC filings) doesn't stop the
+run when its check or pull fails: the run keeps its last clean table, carries on, and the
+report says "not refreshed" (decision log, Jan 2, 2027). A failed clean still stops the run.
+
 When run by GitHub Actions it also writes step outputs (status, publish, save, issue) so
 the workflow knows whether to publish the site, save the data, or open an issue.
 """
@@ -37,6 +41,8 @@ SOURCES = ["census_trade", "fed_capacity", "sec_filings", "concordance"]
 JOINS = ["trade_capacity", "company_market"]
 NEW_DATA_SOURCES = ["census_trade", "fed_capacity"]     # a newer month here triggers a run
 SITE_DIR = PROJECT_ROOT / "data" / "site"
+RUN_NOTES = PROJECT_ROOT / "data" / "run_notes.json"   # sources not refreshed in the last full run
+FALLBACK_STEPS = ("check_source.py", "pull.py")        # the steps that reach the source's website
 
 
 # ---------- The plan ----------
@@ -100,14 +106,47 @@ def open_review_count() -> dict:
     return {s: len(open_reviews(s)) for s in SOURCES}
 
 
-def run_steps(steps, runner=run_script, reviews=open_review_count, review_after: str = "Cleaning concordance"):
-    """Run the steps in order. Returns ("ok" | "failed" | "review", detail)."""
+def last_clean_pull(source: str) -> str | None:
+    """If `source` may fall back to its last clean table and has one: the date of its newest
+    pull (YYYY-MM-DD). Otherwise None."""
+    if load_source(source).get("if_unavailable") != "keep_last_clean" or not (CLEAN_DIR / f"{source}.parquet").exists():
+        return None
+    from config import SNAPSHOT_DIR
+    pulls = sorted(p.name for p in (SNAPSHOT_DIR / source).glob("*") if p.is_dir()) if (SNAPSHOT_DIR / source).exists() else []
+    return f"{pulls[-1][:4]}-{pulls[-1][4:6]}-{pulls[-1][6:8]}" if pulls else "unknown"
+
+
+def write_notes(notes: dict, path: Path | None = None) -> None:
+    (path or RUN_NOTES).parent.mkdir(parents=True, exist_ok=True)
+    (path or RUN_NOTES).write_text(json.dumps({"not_refreshed": notes}, indent=2))
+
+
+def run_steps(steps, runner=run_script, reviews=open_review_count, review_after: str = "Cleaning concordance",
+              fallback=last_clean_pull, notes: dict | None = None):
+    """Run the steps in order. Returns ("ok" | "failed" | "review", detail). Sources skipped
+    under the keep-last-clean rule are added to `notes` (and written to data/run_notes.json
+    before the report is built, so the report can say so)."""
+    notes = notes if notes is not None else {}
     before = reviews()
+    skipping = set()
     for i, (label, args) in enumerate(steps, 1):
+        source = args[1] if len(args) > 1 else None
+        if source in skipping:
+            print(f"\n=== [{i}/{len(steps)}] {label}: skipped, keeping the last clean {source} ===", flush=True)
+            continue
         print(f"\n=== [{i}/{len(steps)}] {label} ===", flush=True)
         if runner(args) != 0:
             if args[0] == "compare_snapshots.py":      # needs two pulls; fine on a first pull
                 print("(No earlier pull to compare with; carrying on.)")
+                continue
+            last = fallback(source) if args[0] in FALLBACK_STEPS and source else None
+            if last:
+                print(f"({source} could not be refreshed; keeping its last clean data, pulled {last}. "
+                      f"The report will say so.)", flush=True)
+                skipping.add(source)
+                notes[source] = {"step": label, "last_pulled": last}
+                if fallback is last_clean_pull:
+                    write_notes(notes)
                 continue
             return "failed", label
         if label == review_after:
@@ -184,7 +223,10 @@ def main(argv=None) -> int:
         for s, (have, there) in new.items():
             print(f"New data: {s} has {there} (we have {have or 'nothing yet'}).")
 
-    status, detail = run_steps(plan(report_only))
+    notes = {}
+    if not report_only:
+        write_notes(notes)          # a full run starts with a clean slate; report-only keeps the last notes
+    status, detail = run_steps(plan(report_only), notes=notes)
     if status == "failed":
         print(f"\nStopped: the step \"{detail}\" failed. Nothing was published.")
         github_output(status="failed", publish="false", save="true")
@@ -199,6 +241,8 @@ def main(argv=None) -> int:
     import publish
     publish.build_site(SITE_DIR)
     print(f"\nDone. Report: reports/latest.html; site: {SITE_DIR.relative_to(PROJECT_ROOT)}/")
+    for s, n in notes.items():
+        print(f"Note: {s} was not refreshed (\"{n['step']}\" failed); the report uses its pull from {n['last_pulled']}.")
     github_output(status="ok", publish="true", save="true")
     if not report_only:
         write_issue(warnings_issue(report_summary()))

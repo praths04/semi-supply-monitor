@@ -118,6 +118,10 @@ ranges:
 #   every_series_starts_on_time added by reviewer on 2027-01-02: complete_coverage counts each
 #   series from its own first quarter, so a company losing its early quarters would pass it.
 #   A warning, not a stop: the monthly report should still go out.
+# If SEC can't be reached or refuses a pull, keep the last clean table and carry on; the
+# report says "not refreshed". Filings change quarterly, so a month's delay is harmless,
+# unlike trade data. A failed clean still stops the run. Added by reviewer on 2027-01-02.
+if_unavailable: keep_last_clean
 coverage_start: "2020Q1"            # every company x metric must have data from this quarter
 checks: [no_duplicate_records, no_missing_values, complete_coverage, values_in_range, labels_agree,
   quarters_add_up_to_year_to_date, q4_across_labels, no_new_labels, every_series_starts_on_time]

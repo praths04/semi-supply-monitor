@@ -232,3 +232,12 @@ def test_the_demand_boom_label_stays_off_while_not_live():
     assert report.story(boom, {"surge"}, {"surge"}, 200, demand_boom=False) == "surge"
     assert report.story(boom, {"surge"}, {"surge"}, 200, demand_boom=True) == "demand_boom"
     assert TEMPLATES["stories"]["demand_boom"]["live"] is False      # failed its backtest (Jan 2, 2027)
+
+
+def test_the_report_says_which_sources_were_not_refreshed(tmp_path):
+    notes = tmp_path / "run_notes.json"
+    notes.write_text(json.dumps({"not_refreshed": {"sec_filings": {"step": "Pulling sec_filings",
+                                                                   "last_pulled": "2026-12-22"}}}))
+    assert report.not_refreshed(notes) == [{"source": "SEC filings", "step": "Pulling sec_filings",
+                                            "last_pulled": "2026-12-22"}]
+    assert report.not_refreshed(tmp_path / "missing.json") == []

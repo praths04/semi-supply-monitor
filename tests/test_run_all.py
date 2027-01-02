@@ -137,6 +137,7 @@ def test_the_report_links_to_the_decision_files():
     import report
     links = report.links("https://github.com/example/repo")
     assert links["Decision log"] == "https://github.com/example/repo/blob/main/docs/decision_log.md"
+    assert links["Ask Claude about this report"] == "https://github.com/example/repo#ask-claude-about-the-report-mcp-server"
     assert report.links(None) == {}
 
 
@@ -148,3 +149,41 @@ def test_the_workflow_uses_only_secrets_named_in_env_example():
     used = set(re.findall(r"secrets\.(\w+)", workflow))
     assert used == {"CENSUS_API_KEY", "FRED_API_KEY", "SEC_USER_AGENT"}
     assert all(f"{name}=" in example for name in used)
+
+
+# ---------- SEC fallback: keep the last clean data (decision log, Jan 2, 2027) ----------
+
+SEC_STEPS = [("Checking sec_filings", ["check_source.py", "sec_filings"]),
+             ("Pulling sec_filings", ["pull.py", "sec_filings"]),
+             ("Comparing sec_filings with the last pull", ["compare_snapshots.py", "sec_filings"]),
+             ("Cleaning sec_filings", ["clean.py", "sec_filings"]),
+             ("Building the monthly report", ["report.py"])]
+
+
+def test_a_blocked_sec_pull_keeps_the_last_clean_data_and_carries_on():
+    ran, notes = [], {}
+    runner = lambda a: ran.append(a[0]) or (1 if a[0] == "check_source.py" else 0)
+    status, _ = run_all.run_steps(SEC_STEPS, runner=runner, reviews=lambda: {},
+                                  fallback=lambda s: "2026-12-22", notes=notes)
+    assert status == "ok" and ran == ["check_source.py", "report.py"]      # SEC's other steps skipped
+    assert notes == {"sec_filings": {"step": "Checking sec_filings", "last_pulled": "2026-12-22"}}
+
+
+def test_no_fallback_without_a_last_clean_table_or_permission():
+    runner = lambda a: 1 if a[0] == "pull.py" else 0
+    status, detail = run_all.run_steps(SEC_STEPS, runner=runner, reviews=lambda: {}, fallback=lambda s: None)
+    assert (status, detail) == ("failed", "Pulling sec_filings")
+
+
+def test_a_failed_clean_still_stops_the_run():
+    """A failed check on the data itself is a real problem, not an unreachable website."""
+    runner = lambda a: 1 if a[0] == "clean.py" else 0
+    status, detail = run_all.run_steps(SEC_STEPS, runner=runner, reviews=lambda: {},
+                                       fallback=lambda s: "2026-12-22")
+    assert (status, detail) == ("failed", "Cleaning sec_filings")
+
+
+def test_only_sec_may_fall_back():
+    from config import load_source
+    allowed = [s for s in run_all.SOURCES if load_source(s).get("if_unavailable") == "keep_last_clean"]
+    assert allowed == ["sec_filings"]          # trade and Fed data are the report itself: they must stop it

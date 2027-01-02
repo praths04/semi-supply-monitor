@@ -413,6 +413,7 @@ The KPIs in kpis/kpis.yaml, on tiny made-up tables where every answer is known.
 | First pulled reads the snapshots | A month already in our very first pull shows "not recorded"; Finder's hidden .DS_Store file is skipped (it crashed the first run on a Mac, Dec 31) |
 | Revisions since the previous pull are listed | "Fed capacity: 3 values in 2 earlier months"; a source never compared says so |
 | An old comparison is not shown as the latest | If the newest pull hasn't been compared, no stale revisions are shown |
+| The report says which sources were not refreshed | From data/run_notes.json; no file means nothing to say |
 | The page carries every warning and escapes text | Text from the data can't break out of the page's script |
 
 ### Pipeline and website tests (`tests/test_run_all.py`)
@@ -435,6 +436,15 @@ The KPIs in kpis/kpis.yaml, on tiny made-up tables where every answer is known.
 
 The whole test suite also passes on a fresh copy without the data folder, as GitHub's
 computers have it (checked Jan 1, 2027).
+
+### SEC fallback tests (in `tests/test_run_all.py`)
+
+| Test | What it proves |
+|---|---|
+| A blocked SEC pull keeps the last clean data and carries on | SEC's other steps are skipped; the note records the step and the last pull date |
+| No fallback without a last clean table | A first-ever SEC failure still stops the run |
+| A failed clean still stops the run | Bad data is never waved through |
+| Only SEC may fall back | Census and Fed failures must stop the run |
 
 ### Verification tests (`tests/test_verify_from_issue.py`)
 

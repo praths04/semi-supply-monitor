@@ -4,6 +4,8 @@
 
 An automated monthly report that helps a chipmaker's **supply & demand planning team** spot
 emerging chokepoints in the semiconductor supply chain early, using only real public data.
+You can also ask Claude questions about each month's report: see
+[Ask Claude about the report](#ask-claude-about-the-report-mcp-server).
 
 ## Who it's for and what they decide
 
@@ -130,6 +132,10 @@ this to Claude Desktop's config (Settings → Developer → Edit Config), with y
 ```
 
 Restart Claude Desktop, then ask, for example, "What are this month's supply warnings?"
+
+The server answers from the report file on your computer, not the live site. After a new
+month is published, refresh it: `cd data && git pull && cd .. && python src/report.py`
+(the data lives on the `pipeline-data` branch, cloned into `data/`).
 
 **A real answer** (Claude Desktop, Jan 1, 2027; October 2026 data), shortened:
 
@@ -289,6 +295,9 @@ GitHub Actions runs the pipeline on GitHub's computers (`.github/workflows/pipel
 - **It stops before publishing** if a pull finds a change a person must review, and opens an
   issue with the exact commands. Otherwise it publishes the site
   (https://praths04.github.io/semi-supply-monitor/) and opens an issue for any new warnings.
+- **If SEC can't be reached**, the run keeps SEC's last clean data and carries on; the report
+  says "Not refreshed this run: SEC filings". Filings change quarterly, so that's harmless.
+  A Census or Fed failure, or any failed data check, still stops the run.
 - **Editing `reports/verified.yaml`** on GitHub rebuilds and republishes the report within
   minutes, so a verified warning moves to the Verified tab at once.
 - **The pipeline's data** (every pull, open reviews, tables, past reports) lives in the
