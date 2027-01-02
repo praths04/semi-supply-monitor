@@ -1,4 +1,4 @@
-# Data quality report: fed_capacity, snapshot 20261222T014243Z
+# Data quality report: fed_capacity, snapshot 20270102T013338Z
 
 **Result: all checks passed. The clean table was written.**
 

@@ -1,6 +1,6 @@
 {
   "source": "fed_capacity",
-  "snapshot": "20261222T014243Z",
+  "snapshot": "20270102T013338Z",
   "checks": [
     {
       "check": "no_duplicate_records",

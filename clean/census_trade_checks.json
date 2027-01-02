@@ -1,6 +1,6 @@
 {
   "source": "census_trade",
-  "snapshot": "20261222T013326Z",
+  "snapshot": "20270102T012403Z",
   "checks": [
     {
       "check": "labels_match_census",

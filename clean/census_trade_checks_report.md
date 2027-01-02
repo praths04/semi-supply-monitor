@@ -1,4 +1,4 @@
-# Data quality report: census_trade, snapshot 20261222T013326Z
+# Data quality report: census_trade, snapshot 20270102T012403Z
 
 **Result: all checks passed. The clean table was written.**
 
