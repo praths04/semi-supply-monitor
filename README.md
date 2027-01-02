@@ -131,6 +131,21 @@ this to Claude Desktop's config (Settings → Developer → Edit Config), with y
 
 Restart Claude Desktop, then ask, for example, "What are this month's supply warnings?"
 
+**A real answer** (Claude Desktop, Jan 1, 2027; October 2026 data), shortened:
+
+> **Q:** What are this month's supply warnings, and why is Malaysia flagged for polysilicon?
+>
+> **A:** There are 7 supply warnings this month, 1 of them new. Malaysian polysilicon is the
+> new one: US imports fell to $0 in October, from an average of $6.3M a month. [A table of
+> all 7 warnings followed.] A warning needs at least 3 of 5 signal types to agree; Malaysia
+> had four: dollars, weight and share all fell 100%, and a surge fired in the months before
+> (August imports hit $42.9M). Why it may be less alarming than it looks: that one August
+> month was about 57% of the previous 12 months' dollars, so it inflates the average. It
+> looks more like a gap after a very large shipment than a proven cutoff.
+
+Every figure in it was checked against the report's data: $0 vs $6.3M, the 49.2% share,
+the four kinds, August's $42.9M and its 57% (which Claude worked out itself from `series`).
+
 ## How the pipeline is built
 
 Each data source is described by **one config file**. The pipeline code is general and

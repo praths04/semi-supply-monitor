@@ -192,7 +192,9 @@ def build_server():
     from mcp.types import ToolAnnotations
     server = MCPServer("semi-supply-monitor", instructions=(
         "Answers questions about the Semiconductor Supply Risk Monitor's latest monthly report. "
-        "Numbers are exactly what the published report shows; cite the data month from 'about'."))
+        "Numbers are exactly what the published report shows; cite the data month from 'about'. "
+        "If a question needs project numbers these tools don't return, say so plainly and name "
+        "what the tools do cover; never estimate or fill in project figures from memory."))
     read_only = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
 
     def _latest_warnings() -> dict:
