@@ -1,0 +1,48 @@
+# The "Verify a warning" form. The report's Verified button opens it already filled in;
+# the planner adds what they checked and submits. .github/workflows/verify.yml records it.
+name: Verify a warning
+description: Record that you checked a warning from the monthly report.
+title: "Verified: "
+labels: ["verification"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Open this from the **Verified** button on a warning in the report, so the first four fields are filled in.
+        After you submit, the check is added to `reports/verified.yaml` with your GitHub name and today's date,
+        and the warning moves to the report's Verified tab. It comes back if it gets worse.
+  - type: input
+    id: product
+    attributes:
+      label: Product code
+      description: The 6-digit code, e.g. 854231.
+    validations:
+      required: true
+  - type: input
+    id: country
+    attributes:
+      label: Country
+      description: In capitals, as in the report, e.g. MALAYSIA.
+    validations:
+      required: true
+  - type: input
+    id: data_month
+    attributes:
+      label: Report month
+      description: e.g. 2026-10
+    validations:
+      required: true
+  - type: input
+    id: kinds
+    attributes:
+      label: Kinds of signal agreeing
+      description: The number shown on the card (1 to 5).
+    validations:
+      required: true
+  - type: textarea
+    id: note
+    attributes:
+      label: What you checked or found
+      placeholder: e.g. Supplier confirmed deliveries are on schedule; the surge is new-factory buying.
+    validations:
+      required: true

@@ -1,0 +1,64 @@
+# Records a verification when someone submits the "Verify a warning" issue form, then
+# rebuilds the report so the warning moves to the Verified tab.
+# Only the owner and collaborators are accepted (checked in src/verify_from_issue.py).
+# The issue text is read by Python from GitHub's event file; it is never run as a command.
+name: Record a verification
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write                   # commit reports/verified.yaml
+  issues: write                     # reply to and close the issue
+  actions: write                    # start the report rebuild
+
+concurrency:
+  group: verify
+  cancel-in-progress: false
+
+jobs:
+  record:
+    if: contains(github.event.issue.labels.*.name, 'verification')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Read the form and add the entry
+        id: record
+        run: |
+          if python src/verify_from_issue.py "$GITHUB_EVENT_PATH"; then
+            echo "recorded=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "recorded=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Save reports/verified.yaml
+        if: steps.record.outputs.recorded == 'true'
+        run: |
+          git config user.name "pipeline bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/verified.yaml
+          git commit -m "Verification from issue #${{ github.event.issue.number }}"
+          git push
+
+      - name: Rebuild the report
+        if: steps.record.outputs.recorded == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pipeline.yml -f report_only=true
+
+      - name: Reply to the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          gh issue comment "$ISSUE" --body-file "$RUNNER_TEMP/verify_reply.md"
+          if [ "${{ steps.record.outputs.recorded }}" = "true" ]; then gh issue close "$ISSUE"; fi

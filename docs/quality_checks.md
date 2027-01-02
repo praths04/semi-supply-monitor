@@ -402,6 +402,8 @@ The KPIs in kpis/kpis.yaml, on tiny made-up tables where every answer is known.
 | Market shares and top suppliers | |
 | Freshness splits the latency | Days waiting for Census, days ours |
 | First pulled reads the snapshots | A month already in our very first pull shows "not recorded"; Finder's hidden .DS_Store file is skipped (it crashed the first run on a Mac, Dec 31) |
+| Revisions since the previous pull are listed | "Fed capacity: 3 values in 2 earlier months"; a source never compared says so |
+| An old comparison is not shown as the latest | If the newest pull hasn't been compared, no stale revisions are shown |
 | The page carries every warning and escapes text | Text from the data can't break out of the page's script |
 
 ### Pipeline and website tests (`tests/test_run_all.py`)
@@ -424,6 +426,19 @@ The KPIs in kpis/kpis.yaml, on tiny made-up tables where every answer is known.
 
 The whole test suite also passes on a fresh copy without the data folder, as GitHub's
 computers have it (checked Jan 1, 2027).
+
+### Verification tests (`tests/test_verify_from_issue.py`)
+
+| Test | What it proves |
+|---|---|
+| The form is read field by field | GitHub's issue-form layout is parsed correctly |
+| A collaborator's check is recorded with their login and date | The file's guidance comments are kept |
+| A second check is added after the first | |
+| A stranger cannot hide a warning | Only owner, members and collaborators are accepted |
+| Bad or missing fields are explained, not recorded | |
+| Text in the note cannot break the file | Quotes, colons and fake YAML in a note stay inside the note |
+| The verify workflow rebuilds with an option the pipeline has | The two workflows agree |
+| The form fields match what the script reads | Renaming a field in the form fails the tests |
 
 ### Review tool tests (`tests/test_review_changes.py`)
 

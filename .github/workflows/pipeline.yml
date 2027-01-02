@@ -6,6 +6,7 @@
 #   On a push that edits reports/verified.yaml or reports/templates.yaml: rebuild the report
 #                from the saved data and publish it (so a verified warning moves tabs at once).
 #   By hand:     Actions -> Monthly pipeline -> Run workflow ("force" runs even with nothing new).
+#   After a verification (.github/workflows/verify.yml): "report_only" rebuilds the report.
 #
 # The pipeline's data (pulls, reviews, tables, past reports) lives in the pipeline-data branch.
 # Keys come from the repository's secrets; they never appear in code or logs.
@@ -18,6 +19,10 @@ on:
     inputs:
       force:
         description: "Run everything even if there is no new data"
+        type: boolean
+        default: false
+      report_only:
+        description: "Only rebuild the report from the saved data (used after a verification)"
         type: boolean
         default: false
   push:
@@ -63,7 +68,7 @@ jobs:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
         run: |
-          if [ "${{ github.event_name }}" = "push" ]; then
+          if [ "${{ github.event_name }}" = "push" ] || [ "${{ inputs.report_only }}" = "true" ]; then
             python src/run_all.py --report-only
           elif [ "${{ inputs.force }}" = "true" ]; then
             python src/run_all.py

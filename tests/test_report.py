@@ -182,3 +182,35 @@ def test_the_page_carries_every_warning_and_escapes_text():
     assert "bad</script>" not in page and "bad<\\/script>" in page     # data can't close the script tag
     payload = json.loads(page.split("const R=")[1].split(";</script>")[0].replace("<\\/", "</"))
     assert len(payload["warnings"]) == len(data["warnings"]) and payload["warnings"][0]["chart"]["months"]
+
+
+# ---------- Revisions ----------
+
+def _revision_files(tmp_path, source, old, new, revised_months, revised):
+    (tmp_path / "snap" / source / old).mkdir(parents=True)
+    (tmp_path / "snap" / source / new).mkdir(parents=True)
+    d = tmp_path / "rev" / source
+    d.mkdir(parents=True)
+    (d / f"{old}_vs_{new}_summary.json").write_text(json.dumps(
+        {"old_snapshot": old, "new_snapshot": new, "counts": {"revised": revised}, "revised_months": revised_months}))
+
+
+def test_revisions_since_the_previous_pull_are_listed(tmp_path):
+    months = [{"series_id": "X1", "month": "2026-09", "records": 2, "net_change": 0.88},
+              {"series_id": "X1", "month": "2026-08", "records": 1, "net_change": -0.07}]
+    _revision_files(tmp_path, "fed_capacity", "20261129T001123Z", "20261222T014243Z", months, 3)
+    _revision_files(tmp_path, "census_trade", "20261124T025359Z", "20261222T013326Z", [], 0)
+    revs = report.revisions(tmp_path / "rev", tmp_path / "snap")
+    fed = [r for r in revs if r["source"] == "Fed capacity"][0]
+    assert fed["revised"] == 3 and fed["old"] == "2026-11-29" and fed["months"][0]["month"] == "2026-09"
+    assert report.revision_line(revs) == ("Census trade: none · Fed capacity: 3 values in 2 earlier months"
+                                          " · SEC filings: not compared yet")
+
+
+def test_an_old_comparison_is_not_shown_as_the_latest(tmp_path):
+    # the newest pull hasn't been compared yet: don't show an older comparison as current
+    _revision_files(tmp_path, "fed_capacity", "20261129T001123Z", "20261222T014243Z",
+                    [{"month": "2026-09", "records": 1, "net_change": 1}], 1)
+    (tmp_path / "snap" / "fed_capacity" / "20270107T000000Z").mkdir()
+    fed = [r for r in report.revisions(tmp_path / "rev", tmp_path / "snap") if r["source"] == "Fed capacity"][0]
+    assert not fed["compared"] and fed["revised"] == 0

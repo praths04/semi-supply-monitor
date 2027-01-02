@@ -25,7 +25,7 @@ import pandas as pd
 import yaml
 
 import kpis
-from config import PROJECT_ROOT, SNAPSHOT_DIR
+from config import PROJECT_ROOT, REVISION_DIR, SNAPSHOT_DIR
 
 REPORT_DIR = PROJECT_ROOT / "reports"
 SMALL_SHARE_PCT = 10          # warnings on suppliers under this share fold into "also flagged"
@@ -336,6 +336,65 @@ def freshness(month: str, releases: dict, today: str) -> dict:
     return out
 
 
+# ---------- Revisions: numbers a source changed since our previous pull ----------
+
+REVISION_SOURCES = {"census_trade": "Census trade", "fed_capacity": "Fed capacity", "sec_filings": "SEC filings"}
+
+
+def snapshot_date(run_id: str) -> str:
+    return f"{run_id[:4]}-{run_id[4:6]}-{run_id[6:8]}" if len(run_id) >= 8 else run_id
+
+
+def series_names(source: str) -> dict:
+    """Readable names for a source's series codes, e.g. CAPUTLG3344S -> "capacity use (%)"."""
+    try:
+        from config import load_source
+        series = load_source(source).get("series") or {}
+        return {k: str(v.get("metric", k)).replace("utilization_pct", "capacity use (%)")
+                .replace("_", " ") for k, v in series.items()}
+    except Exception:
+        return {}
+
+
+def revisions(revision_dir=None, snapshot_dir=None) -> list[dict]:
+    """For each source, what its latest pull changed in earlier months, from the comparison
+    src/compare_snapshots.py saved. Revisions don't stop the pipeline; they are shown so a
+    planner knows why a number they saw before has moved."""
+    revision_dir = revision_dir or REVISION_DIR
+    snapshot_dir = snapshot_dir or SNAPSHOT_DIR
+    out = []
+    for source, label in REVISION_SOURCES.items():
+        pulls = sorted(p.name for p in (snapshot_dir / source).glob("*") if p.is_dir()) if (snapshot_dir / source).exists() else []
+        summaries = sorted((revision_dir / source).glob("*_summary.json")) if (revision_dir / source).exists() else []
+        latest = json.loads(summaries[-1].read_text()) if summaries else None
+        if not latest or not pulls or latest.get("new_snapshot") != pulls[-1]:
+            out.append({"source": label, "compared": False, "revised": 0, "months": []})
+            continue
+        names = series_names(source)
+        months = []
+        for m in latest.get("revised_months", []):
+            item = ", ".join(names.get(str(v), str(v)) for k, v in m.items() if k not in ("month", "records", "net_change"))
+            months.append({"item": item, "month": m.get("month"), "records": m.get("records"),
+                           "net_change": m.get("net_change")})
+        out.append({"source": label, "compared": True, "revised": int(latest.get("counts", {}).get("revised", 0)),
+                    "months": months, "old": snapshot_date(latest["old_snapshot"]), "new": snapshot_date(latest["new_snapshot"])})
+    return out
+
+
+def revision_line(revs: list[dict]) -> str:
+    parts = []
+    for r in revs:
+        if not r["compared"]:
+            parts.append(f"{r['source']}: not compared yet")
+        elif r["revised"]:
+            n = len({m["month"] for m in r["months"]})
+            parts.append(f"{r['source']}: {r['revised']} value{'s' if r['revised'] != 1 else ''} in "
+                         f"{n} earlier month{'s' if n != 1 else ''}")
+        else:
+            parts.append(f"{r['source']}: none")
+    return " · ".join(parts)
+
+
 # ---------- Tables for the "Data and tables" tab ----------
 
 def tables(values: pd.DataFrame, warned: pd.DataFrame, month: str) -> dict:
@@ -382,16 +441,22 @@ def build(trade, values, warned, shares, settings, templates, verified, releases
         sub = (f"{len(heavy)} of them sit on suppliers we depend on heavily ({HEAVY_SHARE_PCT}%+ of U.S. imports): "
                + " and ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names) + ".")
     today = today or date.today().isoformat()       # the local date where the report is made
-    return {"month": month, "month_name": month_name(month), "generated": today,
+    return _finish({"month": month, "month_name": month_name(month), "generated": today,
             "headline": headline, "subheadline": sub, "warnings": cards, "verified_hidden": hidden,
             "verification_log": verified or [], "cleared": [f"{c} · {p}" for c, p in cleared],
             "new_count": new, "market": market(shares, pm, month),
             "context": context(values, warned, month, settings.get("first_report_month", "2021-01")),
             "freshness": freshness(month, (releases or {}).get("releases", {}), today),
+            "revisions": revisions(), "revision_line": "",
             "tables": tables(values, warned, month),
             "settings": {"kinds": settings["warning_kinds_needed"], "x": settings["warning_threshold_pct"],
                          "small": SMALL_SHARE_PCT},
-            "links": links(templates.get("repo_url"))}
+            "links": links(templates.get("repo_url"))})
+
+
+def _finish(data: dict) -> dict:
+    data["revision_line"] = revision_line(data["revisions"])
+    return data
 
 
 def links(repo: str | None) -> dict:

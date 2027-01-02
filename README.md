@@ -209,7 +209,7 @@ and `reports/latest.html`); open it in any browser.
   a glance** (imports by product, who supplies each, month-by-month trends, the biggest shifts),
   **Context** (capacity use, days of inventory) and **How fresh is this?** (detection latency).
 - **Verified:** warnings someone has checked, from `reports/verified.yaml` (anyone can read it;
-  the Verified button on a card shows the entry to add). A verified warning comes back if more
+  see "How to verify a warning" below). A verified warning comes back if more
   kinds of signal agree than when it was checked, or if it clears and fires again.
 - **Data and tables:** every table behind the report, each downloadable.
 - **Detection latency** = days from the end of the data month to the day our pipeline first
@@ -217,8 +217,26 @@ and `reports/latest.html`); open it in any browser.
   and our own delay (from the snapshots' pull times).
 - **Wording** lives in `reports/templates.yaml`, so sentences and actions can be changed without
   code. No AI writes any part of the report.
+- **Revisions:** the freshness box lists numbers a source changed in earlier months since our
+  previous pull (e.g. the Fed updating a month as fuller data arrives), with the details behind
+  a **+**. Revisions are recorded and shown; they don't stop the pipeline.
 - **Lumpy suppliers** (6+ of the last 24 months with no imports) get a "confirm before escalating"
   note, because a $0 month from them may just be a gap between shipments.
+
+## How to verify a warning
+
+A warning is checked by a person, not the pipeline. On the warning's card in the report:
+
+1. Press **Verified**, then **Record this check on GitHub**. A form opens with the warning's
+   details filled in (product, country, month, kinds of signal).
+2. Write what you checked or found ("supplier confirmed deliveries are on schedule") and submit.
+3. Within a few minutes the check is added to `reports/verified.yaml` with your GitHub name
+   and the date, and the report moves the warning to its **Verified** tab.
+
+A verified warning comes back to "Needs attention" if it gets worse (more kinds of signal
+agree than when it was checked) or if it clears and later fires again. Only the owner and
+collaborators can verify, so nobody else can hide a warning. Without a GitHub account, the
+same entry can be added to `reports/verified.yaml` by hand (the Verified button shows it).
 
 ## Automation
 
@@ -239,6 +257,15 @@ GitHub Actions runs the pipeline on GitHub's computers (`.github/workflows/pipel
 - **Tests** run on every push (`.github/workflows/tests.yml`, the badge above).
 
 One-time setup: docs/automation_setup.md.
+
+## Planned improvements
+
+- **"Possible demand boom" label:** when a surge fires while the supplier's share holds up and
+  dollars are above a year earlier, say so on the card (e.g. new-factory buying) instead of
+  describing it like a disruption. It changes wording, not which warnings fire; it will be
+  checked against the backtest's real disruptions first, so none of them is relabeled.
+- **SEC coverage check:** confirm every company series starts by 2020 Q1.
+- **MCP server** for asking the data questions safely (below).
 
 ## Setup and running
 

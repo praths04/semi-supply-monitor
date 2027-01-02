@@ -343,3 +343,23 @@ the tool (marked "made in discussion"). Entries are never edited.
 - An issue opens for each run with new warnings, so anyone watching the repository is told.
 - Tests run on every push, shown as a badge on the README.
 
+## 2027-01-01: Revisions in the report, verification through GitHub (approved in discussion)
+
+- The report's freshness box now lists the numbers each source changed in earlier months
+  since our previous pull (from src/compare_snapshots.py's saved comparisons), with details
+  behind a +. Revisions usually mean fuller information arrived (late or corrected customs
+  paperwork, fuller Fed survey data, restated filings). Example from our own history: the Fed
+  changed 10 values between the Nov 29 and Dec 22 pulls (September capacity use +0.9 points);
+  Census changed none.
+- Correction of something said in discussion (not in the docs): revised numbers do NOT stop
+  the pipeline. They are recorded and shown. The run stops only for changes the adapters flag
+  for a person (e.g. a series' units or definition changing).
+- Verification: the report's Verified button opens a pre-filled GitHub issue form; a
+  workflow (.github/workflows/verify.yml) adds the entry to reports/verified.yaml with the
+  person's GitHub login and the date, closes the issue, and rebuilds the report. Accepted only
+  from the owner and collaborators. The issue text is parsed by Python from GitHub's event
+  file, never run as a command, and the note is written so it can't break the YAML file.
+  Adding the entry by hand still works.
+- "Possible demand boom" label: proposed, waiting for approval of the rule before it is
+  written down and tested (planned improvements in the README).
+

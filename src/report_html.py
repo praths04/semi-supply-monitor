@@ -94,8 +94,13 @@ function warningCard(w,i){const id='w'+i;
   <div class="chartbox"><canvas id="${id}c" role="img" aria-label="Trend of dollars${w.chart.weight_ok?', kilos and price per kilo':''} for ${esc(w.country)} ${esc(w.product)}"></canvas></div>
   ${dataBlock(id+'d','',DATA[id+'d'].cols,rows)}</div><div id="${id}v" hidden></div></div>`)}
 
-function verifySnippet(w){const today=new Date().toLocaleDateString('en-CA');
-  return `<div class="more"><div class="muted">To record this check, add this entry to <b>reports/verified.yaml</b> (on GitHub: open the file, press the pencil, paste it under <code>verified:</code>). It moves to the Verified tab in the next report, and comes back if it gets worse.</div>
+function verifyLink(w){const repo=(R.links||{}).Project;if(!repo)return null;
+  const q=new URLSearchParams({template:'verify.yml',title:'Verified: '+w.country+' · '+w.product+' ('+R.month+')',
+    product:w.hs6,country:w.country_raw,data_month:R.month,kinds:String(w.n_kinds)});
+  return repo.replace(/\/$/,'')+'/issues/new?'+q.toString()}
+function verifySnippet(w){const today=new Date().toLocaleDateString('en-CA');const link=verifyLink(w);
+  const online=link?`<p style="margin:0 0 10px;font-size:14px"><a href="${esc(link)}" target="_blank" rel="noopener" style="font-weight:600;color:#185fa5">Record this check on GitHub →</a><br><span class="muted">Opens a form already filled in; add what you checked and submit. The warning moves to the Verified tab a few minutes later, and comes back if it gets worse. Needs a GitHub account with access to the project.</span></p>`:'';
+  return `<div class="more">${online}<div class="muted">${link?'Or add it by hand: ':'To record this check, '}add this entry to <b>reports/verified.yaml</b> (on GitHub: open the file, press the pencil, paste it under <code>verified:</code>).</div>
   <div class="snippet">- product: "${w.hs6}"\n  country: "${w.country_raw}"\n  data_month: "${R.month}"\n  kinds: ${w.n_kinds}\n  verified_by: ""\n  verified_on: "${today}"\n  note: ""</div></div>`}
 
 function renderMonth(){const root=document.getElementById('t-month');const main=R.warnings.filter(w=>!w.small),small=R.warnings.filter(w=>w.small);
@@ -123,7 +128,9 @@ function renderMonth(){const root=document.getElementById('t-month');const main=
   <tr><th>Published by Census</th><td>${f.released||'not recorded'}${f.census_days!=null?' · '+f.census_days+' days after the month ended':''}</td></tr>
   <tr><th>First pulled by our pipeline</th><td>${f.pulled||'not recorded'}${f.our_days!=null?' · '+f.our_days+' days after Census published':''}</td></tr>
   <tr><th>Detection latency</th><td>${f.total_days!=null?'<b>'+f.total_days+' days</b> from the end of the month to our data':'not recorded'}</td></tr>
-  <tr><th>Report made</th><td>${f.report}</td></tr></table>
+  <tr><th>Report made</th><td>${f.report}</td></tr>
+  <tr><th>Revised since the previous pull</th><td>${esc(R.revision_line)}${R.revisions.some(r=>r.revised)?' <button class="plus" data-more="revs" aria-label="Show revisions">+</button>':''}</td></tr></table>
+  <div id="revs" hidden class="more"><p class="muted" style="margin:0 0 8px">Sources sometimes update earlier months as fuller information arrives (late or corrected paperwork, fuller survey data, restated filings). Numbers from those months may differ from last month's report.</p>${table(['Source','Item','Month','Values changed','Net change','Pulls compared'],R.revisions.flatMap(r=>r.months.map(m=>[r.source,m.item,m.month,m.records,m.net_change==null?'-':(Math.abs(m.net_change)>=1000?money(m.net_change):(+m.net_change).toFixed(2)),r.old+' vs '+r.new])))}</div>
   <p class="muted" style="margin:10px 0 0">Values are in dollars, so a jump can reflect price more than volume. Weight covers air and ship only.</p></div></section>`);
   root.appendChild(fs)}
 
