@@ -449,6 +449,24 @@ computers have it (checked Jan 1, 2027).
 | The verify workflow rebuilds with an option the pipeline has | The two workflows agree |
 | The form fields match what the script reads | Renaming a field in the form fails the tests |
 
+### Question server tests (`tests/test_mcp_server.py`)
+
+| Test | What it proves |
+|---|---|
+| Every answer says where its numbers come from | Data month, Census release and pull date on every answer |
+| Latest warnings lists the shown cards | Verified ones are counted, not listed; cleared ones named |
+| A warning is found by any part of its name or code | "memory" / "malay", an HS6 code, and verified cards too |
+| No match or several matches lists the choices | Claude gets the options instead of a guess |
+| Series gives the card's 24 months | The same numbers as the chart |
+| Series leaves out kilos where the weight rules don't apply | Under 80% air + vessel coverage, with the reason |
+| Series only covers pairs in this month's report | Nothing beyond what the public report shows |
+| Explain rule knows the seven rules and the KPIs | And its rule list matches src/kpis.py, so they can't drift apart |
+| Search decisions is newest first and capped | 5 entries, 1,500 characters each |
+| No report yet gives a plain message | Instead of a crash |
+| The server is read-only | No file changes after every tool runs; no write, network or subprocess code in the module |
+| Every tool call is logged | |
+| The MCP server offers six read-only tools | Over the real MCP library; the tests-only file argument is hidden from Claude |
+
 ### Review tool tests (`tests/test_review_changes.py`)
 
 Each test builds two fake pulls in a temporary folder; the real project is never touched.

@@ -6,3 +6,4 @@ __pycache__/
 .pytest_cache/
 reports/*.html
 reports/latest.json
+reports/latest_data.json

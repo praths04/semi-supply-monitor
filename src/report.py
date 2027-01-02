@@ -505,6 +505,9 @@ def main() -> None:
     summary["warnings"] = [{k: w[k] for k in ("country", "product", "share", "new", "sentence", "steps")}
                            for w in data["warnings"]]
     (REPORT_DIR / "latest.json").write_text(json.dumps(summary, indent=2))
+    # Everything the page shows, for the question server (src/mcp_server.py): it answers
+    # from this file only, so its answers match the dashboard exactly.
+    (REPORT_DIR / "latest_data.json").write_text(json.dumps(data))
     print(f"{data['headline']}. Wrote reports/{data['month']}.html and reports/latest.html")
 
 

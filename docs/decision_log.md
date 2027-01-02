@@ -389,3 +389,18 @@ the tool (marked "made in discussion"). Entries are never edited.
   quarter, so a company that lost its early quarters, or a metric that never arrived, passed.
 - A warning, not a stop, so the monthly report still goes out. Today: 18 of 18 pass.
 
+## 2027-01-02: MCP server (question server) design (approved in discussion)
+
+- Six specific, read-only tools (latest_warnings, warning_detail, series, explain_rule,
+  revisions, search_decisions) instead of free-form queries: every number comes from the
+  same tested code as the dashboard, each tool can be tested, and what leaves is known.
+  Trade-off: questions outside the six tools can't be answered until a tool is added.
+- Rule change, for this server only: it sends real numbers to the AI, limited to what the
+  public report already shows (this month's cards, 24 months per warning; first proposed
+  as 24-36, set to 24 to match the charts exactly). The pipeline's AI steps (join proposer,
+  source onboarding) stay metadata-only.
+- It answers from reports/latest_data.json, written by the report, so answers match the
+  page. Every answer carries the data month, Census release date and our pull date.
+- It writes no files; each call is logged to stderr (Claude Desktop's MCP log).
+- Built on the MCP Python SDK 2.x (MCPServer; version 1's FastMCP was renamed).
+

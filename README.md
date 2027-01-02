@@ -89,22 +89,47 @@ production (WIP) and ready to ship, safety stock utilization, and stockout risk.
 join to the external signals by supplier country and product, so an external warning could
 be traced to the specific suppliers and parts it affects.
 
-## Asking the data questions safely (planned: MCP server)
+## Ask Claude about the report (MCP server)
 
-Pasting raw data into a chatbot can expose sensitive data. Instead, this project will expose
-a small **MCP (Model Context Protocol) server** that gives an AI assistant a few governed
-tools, not the raw tables:
+`src/mcp_server.py` is a small **MCP (Model Context Protocol) server**. Connected to Claude
+Desktop, it lets Claude answer questions like "why is Malaysia flagged for polysilicon?"
+from the report itself, instead of guessing or needing raw tables pasted in.
 
 | Tool | What it returns |
 |---|---|
-| `get_kpi` | A KPI's value for a product and month, computed by the same metric definitions the report uses |
-| `list_alerts` | Current early-warning flags and risk scores |
-| `explain_metric` | How a metric is defined and which source it comes from |
-| `data_freshness` | When each source was last published and pulled |
+| `latest_warnings` | This month's warning cards, one line each |
+| `warning_detail(product, country)` | One card in full: evidence, streak, notes, suggested steps |
+| `series(product, country)` | 24 months of dollars, kilos, price per kilo and share (the card's chart) |
+| `explain_rule(name)` | A KPI or warning rule in the project's own wording (kpis/kpis.yaml) |
+| `revisions` | What the latest pull changed in months already published |
+| `search_decisions(word)` | Decision-log entries mentioning a word, newest first |
 
-The assistant can answer questions like "why is memory flagged this month?" using only
-approved, pre-defined numbers, so its answers match the report and no raw rows leave the
-pipeline. Every tool call is logged.
+The rules it follows (decision log, Jan 2, 2027):
+- **Read-only.** It reads `reports/latest_data.json` (written by `src/report.py`),
+  `kpis/kpis.yaml` and `docs/decision_log.md`. It can't pull data, write files or approve
+  anything; a test checks this.
+- **Specific tools, not free-form queries,** so every number comes from the same tested code
+  as the dashboard and Claude's answer matches it.
+- **Only what the public report already shows:** this month's cards and 24 months per
+  warning. Nothing else leaves. (The pipeline's own AI steps still see metadata only.)
+- **Every answer says where its numbers come from** (data month, Census release, our pull),
+  and every call is logged in Claude Desktop's MCP log.
+
+To connect it: `pip install -r requirements.txt`, run `python src/report.py` once, then add
+this to Claude Desktop's config (Settings → Developer → Edit Config), with your own paths:
+
+```json
+{
+  "mcpServers": {
+    "semi-supply-monitor": {
+      "command": "/full/path/to/semi-supply-monitor/.venv/bin/python",
+      "args": ["/full/path/to/semi-supply-monitor/src/mcp_server.py"]
+    }
+  }
+}
+```
+
+Restart Claude Desktop, then ask, for example, "What are this month's supply warnings?"
 
 ## How the pipeline is built
 
@@ -265,7 +290,7 @@ One-time setup: docs/automation_setup.md.
   (May 2022) would have been called demand. So the label stays off (docs/backtest.md,
   decision log Jan 2, 2027) until a better rule is agreed.
 - **SEC coverage check: done.** Every company series must start by 2020 Q1 (18 of 18 do).
-- **MCP server** for asking the data questions safely (below).
+- **MCP server: done** (see "Ask Claude about the report").
 
 ## Setup and running
 
@@ -315,4 +340,4 @@ python -m pytest tests/                       # unit tests
 - [x] Live warnings and risk tiers switched to the chosen setting; the report and the backtest share one copy of the rules (a test checks they match)
 - [x] Monthly report (reports/latest.html): warnings with actions, evidence and charts; market overview; verification file with a Verified tab; detection latency (October 2026: 52 days, 38 waiting for Census, 14 ours)
 - [x] Automation: one command (src/run_all.py); GitHub Actions checks daily and runs when there is new data, stops for review, publishes the report on GitHub Pages, opens issues for new warnings; tests on every push
-- [ ] MCP server for governed questions (`get_kpi`, `list_alerts`, `explain_metric`, `data_freshness`)
+- [x] MCP server: six read-only tools over the report's own data (src/mcp_server.py), so Claude's answers match the dashboard
