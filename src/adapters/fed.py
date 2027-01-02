@@ -128,6 +128,13 @@ CHECKS = {"utilization_matches_ratio": check_utilization_identity}
 
 # ---------- Source health check ----------
 
+def latest_month(cfg: dict) -> str | None:
+    """The newest month published across the configured series (YYYY-MM)."""
+    ends = [series_info(cfg, s)["observation_end"] for s in cfg["series"]]
+    ends = [e[:7] for e in ends if e]
+    return max(ends) if ends else None
+
+
 def check_source(cfg: dict) -> int:
     """Confirm every series exists, and show when each was last updated."""
     problems = 0

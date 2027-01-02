@@ -7,6 +7,9 @@
 # Each warning gets ONE story, checked in this order: stopped, surge, fewer_pricier, falling.
 # ============================================================================
 
+# Where the project lives; the report links to its decision log and settings there
+repo_url: "https://github.com/praths04/semi-supply-monitor"
+
 # Short product names for titles and sentences (the full names are in sources/census_trade.yaml)
 short_names:
   "280429": "Rare gases (mostly helium)"

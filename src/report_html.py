@@ -187,6 +187,8 @@ def render(data: dict) -> str:
     tile_html = "".join(f'<div class="tile"><div class="l">{html.escape(a)}</div><div class="v">{html.escape(b)}</div>'
                         f'<div class="s">{html.escape(c)}</div></div>' for a, b, c in tiles)
     verified_n = len(data["verified_hidden"])
+    links_html = " · ".join(f'<a href="{html.escape(u)}" style="color:#555">{html.escape(n)}</a>'
+                            for n, u in (data.get("links") or {}).items())
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Semiconductor supply risk: {html.escape(data['month_name'])}</title>
@@ -204,7 +206,7 @@ def render(data: dict) -> str:
 <div id="t-month" class="panel"></div>
 <div id="t-verified" class="panel" hidden></div>
 <div id="t-data" class="panel" hidden></div>
-<p class="muted" style="margin-top:48px">Built by the pipeline from public U.S. Census, Federal Reserve and SEC data. Wording from reports/templates.yaml; warning rules from kpis/kpis.yaml (chosen by backtest, docs/backtest.md).</p>
+<p class="muted" style="margin-top:48px">{links_html}<br>Built by the pipeline from public U.S. Census, Federal Reserve and SEC data. Wording from reports/templates.yaml; warning rules from kpis/kpis.yaml (chosen by backtest, docs/backtest.md).</p>
 </div>
 <script>const R={payload};</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>

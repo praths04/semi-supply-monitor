@@ -319,3 +319,27 @@ the tool (marked "made in discussion"). Entries are never edited.
   BEA/Census notices) and our own delay (from the snapshots' pull times; months already in our
   first pull show "not recorded"). October 2026: 52 days = 38 waiting for Census + 14 ours.
 
+## 2027-01-01: Automation (approved in discussion)
+
+- One command, src/run_all.py, runs the pipeline's own scripts in order (check, pull,
+  compare, clean for every source; joins; KPIs; report; site) and stops at the first failure.
+  Each script still runs on its own.
+- Human review stays in the loop: if a pull registers a new change for a person to review,
+  the run stops before publishing and opens a GitHub issue with the review commands.
+- Schedule: GitHub Actions checks every day whether Census or the Fed published a newer
+  month (a few seconds), and runs everything only if so; our part of detection latency goes
+  from about 14 days to about 1. Editing reports/verified.yaml or templates.yaml rebuilds the
+  report from the saved data.
+- Keys live in the repository's encrypted secrets (CENSUS_API_KEY, FRED_API_KEY,
+  SEC_USER_AGENT). The saved data was scanned for the keys and the email before going to
+  GitHub: none found.
+- The pipeline's data lives in a separate pipeline-data branch (option a), not re-downloaded
+  each run (option b), because re-downloading loses the history: revisions could no longer
+  be detected, past reports couldn't be reproduced, and every month would look "first
+  pulled today", breaking detection latency.
+- Published on GitHub Pages: a front page (latest report, archive, links to the decision
+  log, verified checks, rules and backtest) and one page per month. The generated pages are
+  no longer tracked in the main branch.
+- An issue opens for each run with new warnings, so anyone watching the repository is told.
+- Tests run on every push, shown as a badge on the README.
+

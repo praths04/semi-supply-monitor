@@ -1,5 +1,7 @@
 # Semiconductor Supply Risk Monitor (in progress)
 
+[![tests](https://github.com/praths04/semi-supply-monitor/actions/workflows/tests.yml/badge.svg)](https://github.com/praths04/semi-supply-monitor/actions/workflows/tests.yml) · **Live report: https://praths04.github.io/semi-supply-monitor/**
+
 An automated monthly report that helps a chipmaker's **supply & demand planning team** spot
 emerging chokepoints in the semiconductor supply chain early, using only real public data.
 
@@ -218,6 +220,26 @@ and `reports/latest.html`); open it in any browser.
 - **Lumpy suppliers** (6+ of the last 24 months with no imports) get a "confirm before escalating"
   note, because a $0 month from them may just be a gap between shipments.
 
+## Automation
+
+GitHub Actions runs the pipeline on GitHub's computers (`.github/workflows/pipeline.yml`):
+
+- **Every day** it asks Census and the Fed whether there is a newer month than ours (a few
+  seconds). Only if there is, it runs everything with `python src/run_all.py`: check, pull,
+  compare and clean every source, both joins, KPIs, the report. So our part of detection
+  latency is about a day, not weeks.
+- **It stops before publishing** if a pull finds a change a person must review, and opens an
+  issue with the exact commands. Otherwise it publishes the site
+  (https://praths04.github.io/semi-supply-monitor/) and opens an issue for any new warnings.
+- **Editing `reports/verified.yaml`** on GitHub rebuilds and republishes the report within
+  minutes, so a verified warning moves to the Verified tab at once.
+- **The pipeline's data** (every pull, open reviews, tables, past reports) lives in the
+  `pipeline-data` branch, so revision checks and detection latency keep their history.
+- **Keys** come from the repository's encrypted secrets, never from code.
+- **Tests** run on every push (`.github/workflows/tests.yml`, the badge above).
+
+One-time setup: docs/automation_setup.md.
+
 ## Setup and running
 
 ```
@@ -234,6 +256,7 @@ python src/join.py trade_capacity              # trade + industry + Fed, with jo
 python src/join.py company_market              # company quarters + market trade (after the one above)
 python src/kpis.py                             # KPIs, early warnings, risk tiers -> data/kpis/
 python src/report.py                           # the monthly report -> reports/latest.html
+python src/run_all.py                          # all of the above in order (--if-new, --report-only)
 python src/pull.py fed_capacity               # same commands work for every source
 python src/review_changes.py fed_capacity     # only when a pull says a change needs review
 python -m pytest tests/                       # unit tests
@@ -264,5 +287,5 @@ python -m pytest tests/                       # unit tests
 - [x] Backtest: 7 candidate rules, 5 thresholds and 3 agreement levels on 7 real disruptions + 1 control, all chosen in advance (kpis/backtest_events.yaml; result in docs/backtest.md). Chosen: 3 kinds of signal must agree at X = 60%: 4 of 7 events caught at 9.5 alerts a month, vs 3 of 7 at 12.8 for the old Rules A/B (the control still raised a false alarm; decision log, Dec 30)
 - [x] Live warnings and risk tiers switched to the chosen setting; the report and the backtest share one copy of the rules (a test checks they match)
 - [x] Monthly report (reports/latest.html): warnings with actions, evidence and charts; market overview; verification file with a Verified tab; detection latency (October 2026: 52 days, 38 waiting for Census, 14 ours)
-- [ ] Scheduled automation (GitHub Actions: monthly run, report delivered by email or GitHub release)
+- [x] Automation: one command (src/run_all.py); GitHub Actions checks daily and runs when there is new data, stops for review, publishes the report on GitHub Pages, opens issues for new warnings; tests on every push
 - [ ] MCP server for governed questions (`get_kpi`, `list_alerts`, `explain_metric`, `data_freshness`)

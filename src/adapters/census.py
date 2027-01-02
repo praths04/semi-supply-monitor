@@ -239,6 +239,23 @@ def recent_months(n: int = 6) -> list[str]:
     return out
 
 
+def latest_month(cfg: dict, verbose: bool = False) -> str | None:
+    """The newest month Census has published imports for (one small request per month,
+    newest first, over the last 6 months). None if none of them has data."""
+    imports = cfg["flows"]["imports"]
+    first_product = next(iter(cfg["products"]))
+    for month in recent_months():
+        try:
+            call_api(cfg["api"], imports["endpoint"], {
+                "get": "GEN_VAL_MO", "time": month,
+                imports["commodity_var"]: first_product, "COMM_LVL": "HS6"})
+            return month
+        except NoDataYet:
+            if verbose:
+                print(f"   {month}: not published yet")
+    return None
+
+
 def check_source(cfg: dict) -> int:
     """Confirm required fields exist, find the latest published month, and check every
     product returns data for it. Returns the number of problems."""
@@ -255,20 +272,11 @@ def check_source(cfg: dict) -> int:
 
     print("\n2) Finding the latest published month")
     imports = cfg["flows"]["imports"]
-    first_product = next(iter(cfg["products"]))
-    latest = None
-    for month in recent_months():
-        try:
-            call_api(cfg["api"], imports["endpoint"], {
-                "get": "GEN_VAL_MO", "time": month,
-                imports["commodity_var"]: first_product, "COMM_LVL": "HS6"})
-            latest = month
-            break
-        except NoDataYet:
-            print(f"   {month}: not published yet")
-        except RuntimeError as e:
-            print(f"   STOPPED: {e}")
-            return problems + 1
+    try:
+        latest = latest_month(cfg, verbose=True)
+    except RuntimeError as e:
+        print(f"   STOPPED: {e}")
+        return problems + 1
     if latest is None:
         print("   No data found in the last 6 months.")
         return problems + 1

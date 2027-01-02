@@ -390,7 +390,18 @@ def build(trade, values, warned, shares, settings, templates, verified, releases
             "freshness": freshness(month, (releases or {}).get("releases", {}), today),
             "tables": tables(values, warned, month),
             "settings": {"kinds": settings["warning_kinds_needed"], "x": settings["warning_threshold_pct"],
-                         "small": SMALL_SHARE_PCT}}
+                         "small": SMALL_SHARE_PCT},
+            "links": links(templates.get("repo_url"))}
+
+
+def links(repo: str | None) -> dict:
+    """Where anyone can read the decisions behind the report (files on GitHub)."""
+    if not repo:
+        return {}
+    blob = repo.rstrip("/") + "/blob/main/"
+    return {"Decision log": blob + "docs/decision_log.md", "Verified checks": blob + "reports/verified.yaml",
+            "Warning rules": blob + "kpis/kpis.yaml", "Report wording": blob + "reports/templates.yaml",
+            "Backtest": blob + "docs/backtest.md", "Project": repo}
 
 
 def main() -> None:
@@ -410,6 +421,10 @@ def main() -> None:
     REPORT_DIR.mkdir(exist_ok=True)
     (REPORT_DIR / f"{data['month']}.html").write_text(html)
     (REPORT_DIR / "latest.html").write_text(html)
+    summary = {k: data[k] for k in ("month", "month_name", "headline", "new_count")}
+    summary["warnings"] = [{k: w[k] for k in ("country", "product", "share", "new", "sentence", "steps")}
+                           for w in data["warnings"]]
+    (REPORT_DIR / "latest.json").write_text(json.dumps(summary, indent=2))
     print(f"{data['headline']}. Wrote reports/{data['month']}.html and reports/latest.html")
 
 

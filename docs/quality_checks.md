@@ -404,6 +404,27 @@ The KPIs in kpis/kpis.yaml, on tiny made-up tables where every answer is known.
 | First pulled reads the snapshots | A month already in our very first pull shows "not recorded"; Finder's hidden .DS_Store file is skipped (it crashed the first run on a Mac, Dec 31) |
 | The page carries every warning and escapes text | Text from the data can't break out of the page's script |
 
+### Pipeline and website tests (`tests/test_run_all.py`)
+
+| Test | What it proves |
+|---|---|
+| The plan runs every source, then joins, KPIs and report, in order | Sources without a health check (concordance) skip that step |
+| Report only rebuilds just the report | For edits to verified.yaml |
+| A newer published month counts as new; nothing new when we have the latest; no data yet counts as new | The daily check |
+| Main stops quietly when nothing is new | Nothing runs, nothing is published |
+| All steps run in order when each succeeds | |
+| A failed step stops the run | Nothing after it runs, nothing is published |
+| A first pull with nothing to compare carries on | |
+| A new change to review stops before the report; an old open review doesn't stop a new run | Human review stays in the loop without blocking forever |
+| New warnings make an issue and old ones don't | |
+| A review issue says how to review | |
+| The site keeps past months and links the latest | The archive grows month by month; links to the decision log |
+| The report links to the decision files | |
+| The workflow uses only secrets named in .env.example | No stray or misspelled secret names |
+
+The whole test suite also passes on a fresh copy without the data folder, as GitHub's
+computers have it (checked Jan 1, 2027).
+
 ### Review tool tests (`tests/test_review_changes.py`)
 
 Each test builds two fake pulls in a temporary folder; the real project is never touched.
